@@ -173,6 +173,17 @@ public partial class ToastItem : ObservableObject
         _message = message;
         _kind = kind;
     }
+
+    // Direct brush so MainWindow.xaml needs no Converter (Window is not a FrameworkElement, microsoft-ui-xaml#5902).
+    public Microsoft.UI.Xaml.Media.Brush KindBrush => Kind switch
+    {
+        ToastKind.Success => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.ForestGreen),
+        ToastKind.Warning => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.DarkOrange),
+        ToastKind.Error => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.IndianRed),
+        _ => new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.SteelBlue),
+    };
+
+    partial void OnKindChanged(ToastKind value) => OnPropertyChanged(nameof(KindBrush));
 }
 
 // ---- XAML converters (kept here so Views stay declarative) ----
