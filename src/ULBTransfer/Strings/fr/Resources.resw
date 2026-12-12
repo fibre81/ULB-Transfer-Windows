@@ -183,10 +183,13 @@
   <data name="Conflict.Skip" xml:space="preserve"><value>Ignorer</value></data>
   <data name="Conflict.Apply" xml:space="preserve"><value>Appliquer</value></data>
 
-  <data name="HostKey.Warning" xml:space="preserve"><value>Clé hôte inconnue ou modifiée pour ce serveur. Vérifiez l’empreinte avant d’approuver.</value></data>
+  <data name="HostKey.Warning" xml:space="preserve"><value>Première connexion à ce serveur : vérifiez l’empreinte de sa clé hôte avant d’approuver.</value></data>
+  <data name="HostKey.MismatchWarning" xml:space="preserve"><value>ALERTE SÉCURITÉ (MITM POSSIBLE) : la clé hôte de ce serveur a CHANGÉ ! Ne poursuivez que si l’administrateur a volontairement régénéré la clé.</value></data>
   <data name="HostKey.Host" xml:space="preserve"><value>Serveur : {0}:{1}</value></data>
-  <data name="HostKey.Fingerprint" xml:space="preserve"><value>Empreinte : {0}</value></data>
+  <data name="HostKey.PreviousFingerprint" xml:space="preserve"><value>Ancienne empreinte : {0}</value></data>
+  <data name="HostKey.Fingerprint" xml:space="preserve"><value>Nouvelle empreinte : {0}</value></data>
   <data name="HostKey.Hint" xml:space="preserve"><value>Approuver enregistre la clé pour ce serveur (hôtes connus). Refuser annule la connexion.</value></data>
+  <data name="HostKey.MismatchHint" xml:space="preserve"><value>Refusez par défaut si ce changement n’est pas attendu. Approuver remplacera l’ancienne clé dans known_hosts.</value></data>
   <data name="HostKey.Approve" xml:space="preserve"><value>Approuver</value></data>
   <data name="HostKey.Deny" xml:space="preserve"><value>Refuser</value></data>
 

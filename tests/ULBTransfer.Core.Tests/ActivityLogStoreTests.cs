@@ -10,6 +10,11 @@ public class ActivityLogStoreTests
         var outp = ActivityLogStore.RedactSecrets("PASS MySuperSecret99");
         Assert.Contains("••••••", outp);
         Assert.DoesNotContain("MySuperSecret99", outp);
+
+        var spaced = ActivityLogStore.RedactSecrets("PASS my secret with spaces\r\n230 OK");
+        Assert.DoesNotContain("secret", spaced);
+        Assert.DoesNotContain("spaces", spaced);
+        Assert.Contains("230 OK", spaced);
     }
 
     [Fact]
@@ -18,6 +23,10 @@ public class ActivityLogStoreTests
         var outp = ActivityLogStore.RedactSecrets("Authorization: Basic dXNlcjpwYXNz");
         Assert.Contains("••••••", outp);
         Assert.DoesNotContain("dXNlcjpwYXNz", outp);
+
+        var proxy = ActivityLogStore.RedactSecrets("Proxy-Authorization: Bearer tok_secret_123");
+        Assert.DoesNotContain("tok_secret_123", proxy);
+        Assert.Contains("••••••", proxy);
     }
 
     [Fact]

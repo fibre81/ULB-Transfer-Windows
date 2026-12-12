@@ -85,6 +85,7 @@ public partial class AppViewModel : ObservableObject
 
     public AppViewModel()
     {
+        ConnectionManager.HostKeyVerifier = PromptHostKeyChallengeAsync;
         TransferManager = new TransferManager(ConnectionManager);
         RemoteEditManager = new RemoteEditManager(ConnectionManager);
 
@@ -230,11 +231,7 @@ public partial class AppViewModel : ObservableObject
         ConnectionError = null;
         try
         {
-            Func<HostKeyChallenge, Task<bool>>? verifier = null;
-            if (profile.Protocol == TransferProtocol.Sftp)
-                verifier = PromptHostKeyChallengeAsync;
-
-            ConnectionManager.HostKeyVerifier = verifier;
+            ConnectionManager.HostKeyVerifier = PromptHostKeyChallengeAsync;
             await ConnectionManager.ConnectAsync(profile, password, savePasswordToKeychain: savePassword);
 
             if (profile.IsFavorite)
@@ -398,6 +395,21 @@ public partial class AppViewModel : ObservableObject
             if (!File.Exists(configPath)) { SshConfigProfiles = list; return; }
             ConnectionProfile? current = null;
             string? currentHost = null;
+            void TryAddValidated(ConnectionProfile? candidate, string? hostAlias)
+            {
+                if (candidate is null || string.IsNullOrWhiteSpace(hostAlias) || hostAlias.Contains('*') || hostAlias.Contains('?'))
+                    return;
+                try
+                {
+                    candidate.Host = SecurityValidator.ValidateHost(candidate.Host);
+                    candidate.Port = SecurityValidator.ValidatePort(candidate.Port);
+                    candidate.Username = SecurityValidator.ValidateUsername(candidate.Username);
+                    list.Add(candidate);
+                }
+                catch { /* profil ~/.ssh/config invalide : ignoré */ }
+            }
+
+            var userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             foreach (var rawLine in File.ReadLines(configPath))
             {
                 var line = rawLine.Trim();
@@ -408,8 +420,7 @@ public partial class AppViewModel : ObservableObject
                 var value = parts[1];
                 if (key == "host")
                 {
-                    if (current is not null && currentHost is not null && currentHost != "*")
-                        list.Add(current);
+                    TryAddValidated(current, currentHost);
                     currentHost = value;
                     current = new ConnectionProfile
                     {
@@ -429,12 +440,16 @@ public partial class AppViewModel : ObservableObject
                         case "hostname": current.Host = value; break;
                         case "user": current.Username = value; break;
                         case "port" when int.TryParse(value, out var p): current.Port = p; break;
-                        case "identityfile": current.SshKeyPath = value.TrimStart('~').Replace("~", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); current.AuthMethod = AuthMethod.SshKey; break;
+                        case "identityfile":
+                            current.SshKeyPath = value.StartsWith("~/", StringComparison.Ordinal) || value.StartsWith("~\\", StringComparison.Ordinal)
+                                ? Path.Combine(userHome, value[2..])
+                                : value == "~" ? userHome : value;
+                            current.AuthMethod = AuthMethod.SshKey;
+                            break;
                     }
                 }
             }
-            if (current is not null && currentHost is not null && currentHost != "*")
-                list.Add(current);
+            TryAddValidated(current, currentHost);
         }
         catch { /* unreadable config: ignore */ }
         SshConfigProfiles = list;
@@ -648,7 +663,8 @@ public partial class AppViewModel : ObservableObject
         // Remote file: download to a private quarantine-marked cache, edit with watch-back.
         try
         {
-            await RemoteEditManager.StartEditingAsync(item, tab.Endpoint);
+            var session = await RemoteEditManager.StartEditingAsync(item, tab.Endpoint);
+            Process.Start(new ProcessStartInfo(session.LocalPath) { UseShellExecute = true });
         }
         catch (Exception error)
         {
@@ -684,9 +700,14 @@ public partial class AppViewModel : ObservableObject
             PreviewIsLoading = true;
             try
             {
+                if (!SecurityValidator.IsSafeSingleEntryName(item.Name))
+                    throw new ArgumentException($"Nom de fichier non sûr : {item.Name}");
                 var cacheDir = Directory.CreateDirectory(
                     Path.Combine(Path.GetTempPath(), $"ulb-preview-{Guid.NewGuid():N}"));
+                AclHelper.RestrictToCurrentUser(cacheDir.FullName, isDirectory: true);
                 localPath = Path.Combine(cacheDir.FullName, item.Name);
+                if (!PathSafety.IsDescendantPath(localPath, cacheDir.FullName))
+                    throw new ArgumentException($"Chemin non sûr : {item.Name}");
                 var backend = await ConnectionManager.EnsureBackendAsync(endpoint);
                 await backend.DownloadFileAsync(item.Path, localPath, item.Size, resume: false,
                     remoteModificationDate: null, ct: CancellationToken.None);
@@ -709,14 +730,33 @@ public partial class AppViewModel : ObservableObject
                 PreviewImagePath = localPath;
             else if (item.IsTextPreviewable && File.Exists(localPath))
             {
-                var text = await File.ReadAllTextAsync(localPath);
-                PreviewTextContent = text.Length > 2_000_000 ? text[..2_000_000] + "\n…" : text;
+                PreviewTextContent = await ReadTextCappedAsync(localPath, 2_000_000);
             }
         }
         catch (Exception error)
         {
             PreviewError = error.Message;
         }
+    }
+
+    internal static async Task<string> ReadTextCappedAsync(string path, int maxChars)
+    {
+        using var reader = new StreamReader(path, detectEncodingFromByteOrderMarks: true);
+        var buffer = new char[Math.Min(maxChars + 1, 65_536)];
+        var sb = new System.Text.StringBuilder();
+        while (sb.Length <= maxChars)
+        {
+            var toRead = Math.Min(buffer.Length, maxChars + 1 - sb.Length);
+            var read = await reader.ReadAsync(buffer, 0, toRead);
+            if (read == 0) break;
+            sb.Append(buffer, 0, read);
+        }
+        if (sb.Length > maxChars)
+        {
+            sb.Length = maxChars;
+            sb.Append("\n…");
+        }
+        return sb.ToString();
     }
 
     [RelayCommand] private void ClosePreview() => PreviewFileItem = null;
@@ -732,7 +772,13 @@ public partial class AppViewModel : ObservableObject
         {
             var path = Path.Combine(Path.GetTempPath(), $"ulb-activity-{DateTime.Now:yyyyMMdd-HHmmss}.log");
             File.WriteAllText(path, ActivityLogStore.Shared.ExportText());
-            Process.Start(new ProcessStartInfo("notepad.exe", path) { UseShellExecute = true });
+            AclHelper.RestrictToCurrentUser(path, isDirectory: false);
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "notepad.exe"))
+            {
+                UseShellExecute = false,
+            };
+            psi.ArgumentList.Add(path);
+            Process.Start(psi);
         }
         catch (Exception error) { Toast(error.Message, ToastKind.Error); }
     }
@@ -754,32 +800,62 @@ public partial class AppViewModel : ObservableObject
     private void OpenInExplorer(string? path)
     {
         if (string.IsNullOrEmpty(path)) return;
-        try { Process.Start("explorer.exe", $"\"{path}\""); } catch { /* non-fatal */ }
+        try
+        {
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(path);
+            Process.Start(psi);
+        }
+        catch { /* non-fatal */ }
     }
 
     [RelayCommand]
     private void OpenInTerminal(string? path)
     {
-        if (string.IsNullOrEmpty(path)) return;
+        if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
         try
         {
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/c start \"ULB\" cmd /k cd /d \"{path}\"") { UseShellExecute = true });
+            // Jamais de `cmd.exe /c` avec interpolation du chemin (anti-injection de commandes).
+            var psi = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                WorkingDirectory = path,
+                UseShellExecute = false,
+            };
+            Process.Start(psi);
         }
         catch { /* non-fatal */ }
     }
 
-    /// <summary>Opens `ssh user@host -p port [-i key]` in a new Windows Terminal / console window.</summary>
+    /// <summary>Opens `ssh -p port [-i key] -- user@host` directly via ArgumentList (no shell).</summary>
     [RelayCommand]
     private void OpenSshInTerminal(ConnectionProfile? profile)
     {
         if (profile is null) return;
-        var args = $"-p {profile.Port} ";
-        if (!string.IsNullOrWhiteSpace(profile.SshKeyPath))
-            args += $"-i \"{profile.SshKeyPath}\" ";
-        args += $"{profile.Username}@{profile.Host}";
         try
         {
-            Process.Start(new ProcessStartInfo("cmd.exe", $"/c start \"SSH {profile.Host}\" ssh {args}") { UseShellExecute = true });
+            var host = SecurityValidator.ValidateHost(profile.Host);
+            var port = SecurityValidator.ValidatePort(profile.Port);
+            var user = SecurityValidator.ValidateUsername(profile.Username);
+            var sshExe = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
+            var psi = new ProcessStartInfo
+            {
+                FileName = File.Exists(sshExe) ? sshExe : "ssh.exe",
+                UseShellExecute = false,
+            };
+            psi.ArgumentList.Add("-p");
+            psi.ArgumentList.Add(port.ToString());
+            if (!string.IsNullOrWhiteSpace(profile.SshKeyPath))
+            {
+                var keyPath = profile.SshKeyPath.Trim();
+                if (keyPath.StartsWith('-'))
+                    throw new ArgumentException("Chemin de clé SSH invalide.");
+                psi.ArgumentList.Add("-i");
+                psi.ArgumentList.Add(keyPath);
+            }
+            psi.ArgumentList.Add("--");
+            psi.ArgumentList.Add(string.IsNullOrEmpty(user) ? host : $"{user}@{host}");
+            Process.Start(psi);
         }
         catch (Exception error) { Toast(error.Message, ToastKind.Error); }
     }
@@ -787,13 +863,29 @@ public partial class AppViewModel : ObservableObject
     [RelayCommand]
     private void MountNetworkShare(string? url)
     {
-        var target = string.IsNullOrWhiteSpace(url) ? SmbUrl : url!;
-        if (!target.StartsWith("smb://", StringComparison.OrdinalIgnoreCase))
-            target = "smb://" + target;
         try
         {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
-            ActivityLogStore.Shared.Log(LogLevel.Security, "SMB", L.Fmt("Log.SmbMount", target));
+            var raw = (string.IsNullOrWhiteSpace(url) ? SmbUrl : url!).Trim();
+            if (raw.StartsWith("smb://", StringComparison.OrdinalIgnoreCase))
+                raw = raw[6..];
+            raw = raw.TrimStart('\\', '/');
+            var parts = raw.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0)
+                throw new ArgumentException("Adresse de partage SMB vide.");
+
+            var host = SecurityValidator.ValidateHost(parts[0]);
+            var unc = @"\\" + host;
+            for (int i = 1; i < parts.Length; i++)
+            {
+                if (!SecurityValidator.IsSafeSingleEntryName(parts[i]))
+                    throw new ArgumentException($"Nom de partage SMB invalide : « {parts[i]} »");
+                unc += "\\" + parts[i];
+            }
+
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(unc);
+            Process.Start(psi);
+            ActivityLogStore.Shared.Log(LogLevel.Security, "SMB", L.Fmt("Log.SmbMount", unc));
         }
         catch (Exception error) { Toast(L.Fmt("Toast.SmbFailed", error.Message), ToastKind.Error); }
     }
@@ -848,10 +940,27 @@ public partial class AppViewModel : ObservableObject
         var doc = XDocument.Load(stream);
         foreach (var server in doc.Descendants("Server"))
         {
-            var host = server.Attribute("Host")?.Value;
-            if (string.IsNullOrWhiteSpace(host)) continue;
-            var port = int.TryParse(server.Attribute("Port")?.Value, out var p) ? p : 21;
-            var protocol = server.Attribute("Protocol")?.Value switch
+            var rawHost = server.Attribute("Host")?.Value ?? server.Element("Host")?.Value;
+            if (string.IsNullOrWhiteSpace(rawHost)) continue;
+            var portText = server.Attribute("Port")?.Value ?? server.Element("Port")?.Value;
+            var rawPort = int.TryParse(portText, out var p) ? p : 21;
+            var rawUser = server.Attribute("User")?.Value ?? server.Element("User")?.Value ?? "";
+            string host;
+            int port;
+            string username;
+            try
+            {
+                host = SecurityValidator.ValidateHost(rawHost);
+                port = SecurityValidator.ValidatePort(rawPort);
+                username = SecurityValidator.ValidateUsername(rawUser);
+            }
+            catch
+            {
+                continue; // entrée XML non sûre : ignorée
+            }
+
+            var protoVal = server.Attribute("Protocol")?.Value ?? server.Element("Protocol")?.Value;
+            var protocol = protoVal switch
             {
                 "1" => TransferProtocol.Sftp,
                 "3" => TransferProtocol.FtpsExplicit,
@@ -860,7 +969,8 @@ public partial class AppViewModel : ObservableObject
                 "7" => TransferProtocol.WebDavs,
                 _ => TransferProtocol.Ftp,
             };
-            var name = server.Attribute("Name")?.Value ?? host;
+            var name = server.Attribute("Name")?.Value ?? server.Element("Name")?.Value ?? host;
+            var initialPath = server.Element("RemoteDir")?.Attribute("Path")?.Value ?? server.Element("RemoteDir")?.Value ?? "";
             result.Add(new ConnectionProfile
             {
                 Id = Guid.NewGuid(),
@@ -868,9 +978,10 @@ public partial class AppViewModel : ObservableObject
                 Protocol = protocol,
                 Host = host,
                 Port = port,
-                Username = server.Attribute("User")?.Value ?? "",
-                AuthMethod = protocol == TransferProtocol.Sftp ? AuthMethod.Password : AuthMethod.Password,
-                InitialPath = server.Element("RemoteDir")?.Attribute("Path")?.Value ?? "",
+                Username = username,
+                AuthMethod = AuthMethod.Password,
+                InitialPath = initialPath,
+                AllowInsecureTls = false,
             });
         }
         return result;
@@ -907,11 +1018,25 @@ public partial class AppViewModel : ObservableObject
             if (snapshot is null) return;
             var addedConnections = 0;
             foreach (var connection in snapshot.Connections)
+            {
+                try
+                {
+                    connection.Host = SecurityValidator.ValidateHost(connection.Host);
+                    connection.Port = SecurityValidator.ValidatePort(connection.Port);
+                    connection.Username = SecurityValidator.ValidateUsername(connection.Username);
+                }
+                catch
+                {
+                    continue; // profil importé invalide/non sûr : ignoré
+                }
+                // Ne jamais désactiver silencieusement la validation TLS via un fichier importé.
+                connection.AllowInsecureTls = false;
                 if (!SavedConnections.Any(c => c.Id == connection.Id))
                 {
                     SavedConnections.Add(connection);
                     addedConnections++;
                 }
+            }
             var addedFavorites = 0;
             foreach (var favorite in snapshot.LocalFavorites)
                 if (!LocalFavorites.Any(f => f.Path == favorite.Path))

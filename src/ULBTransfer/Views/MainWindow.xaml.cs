@@ -149,20 +149,23 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _sheetDialog ??= new ContentDialog
+        if (_sheetDialog is null)
         {
-            XamlRoot = Root.XamlRoot,
-            CloseButtonText = L.Get("Common.Close"),
-        };
-        _sheetDialog.Closing += (_, _) =>
-        {
-            // User dismissed the sheet (close button / Esc): sync the VM state.
-            // A pending host-key challenge is refused so the connect call cannot hang.
-            if (VM.HostKeyChallenge is { } pending)
-                pending.Decision.TrySetResult(false);
-            if (VM.ActiveSheet is not null)
-                VM.ActiveSheet = null;
-        };
+            _sheetDialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot,
+                CloseButtonText = L.Get("Common.Close"),
+            };
+            _sheetDialog.Closing += (_, _) =>
+            {
+                // User dismissed the sheet (close button / Esc): sync the VM state.
+                // A pending host-key challenge is refused so the connect call cannot hang.
+                if (VM.HostKeyChallenge is { } pending)
+                    pending.Decision.TrySetResult(false);
+                if (VM.ActiveSheet is not null)
+                    VM.ActiveSheet = null;
+            };
+        }
         _sheetDialog.Title = L.Get($"Sheet.{sheet}.Title");
         _sheetDialog.Content = CreateSheetContent(sheet.Value);
         _sheetDialog.PrimaryButtonText = "";

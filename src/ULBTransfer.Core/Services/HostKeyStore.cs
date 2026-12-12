@@ -59,11 +59,24 @@ public static class HostKeyStore
 
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length < 3) continue;
-            var hostField = parts[0];
-            var keyB64 = parts[2];
+
+            // Gère les marqueurs OpenSSH (@revoked, @cert-authority) en tête de ligne.
+            var isRevoked = false;
+            int offset = 0;
+            if (parts[0].StartsWith('@'))
+            {
+                if (parts.Length < 4) continue;
+                if (string.Equals(parts[0], "@revoked", StringComparison.OrdinalIgnoreCase))
+                    isRevoked = true;
+                else
+                    continue; // @cert-authority non applicable à une clé hôte directe
+                offset = 1;
+            }
+
+            var hostField = parts[offset];
+            var keyB64 = parts[offset + 2];
 
             if (!HostFieldMatches(hostField, token)) continue;
-            hostEntryFound = true;
 
             byte[] knownKey;
             try
@@ -72,8 +85,17 @@ public static class HostKeyStore
             }
             catch (FormatException)
             {
+                if (!isRevoked) hostEntryFound = true;
                 continue;
             }
+
+            if (isRevoked)
+            {
+                if (knownKey.AsSpan().SequenceEqual(hostKey)) return HostKeyDecision.Mismatch;
+                continue;
+            }
+
+            hostEntryFound = true;
             if (knownKey.AsSpan().SequenceEqual(hostKey)) return HostKeyDecision.Trusted;
         }
 
@@ -87,6 +109,31 @@ public static class HostKeyStore
         return "SHA256:" + Convert.ToBase64String(hash).TrimEnd('=');
     }
 
+    /// <summary>Retourne la première empreinte SHA256 enregistrée pour cet hôte (utile en cas de Mismatch), ou null.</summary>
+    public static string? GetPreviousFingerprint(string host, int port)
+    {
+        var token = HostLookupToken(host, port);
+        if (!File.Exists(KnownHostsPath)) return null;
+
+        foreach (var rawLine in File.ReadLines(KnownHostsPath))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith('#') || line.StartsWith('@')) continue;
+            var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 3) continue;
+            if (!HostFieldMatches(parts[0], token)) continue;
+            try
+            {
+                return FingerprintSha256(Convert.FromBase64String(parts[2]));
+            }
+            catch (FormatException)
+            {
+                continue;
+            }
+        }
+        return null;
+    }
+
     /// <summary>
     /// Ajoute une clé explicitement approuvée par l'utilisateur à known_hosts
     /// (équivalent de trustHostKey / ssh-keygen -R + append). ~/.ssh et known_hosts
@@ -94,33 +141,56 @@ public static class HostKeyStore
     /// </summary>
     public static void Trust(HostKeyChallenge challenge)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        var host = SecurityValidator.ValidateHost(challenge.Host);
+        var port = SecurityValidator.ValidatePort(challenge.Port);
+        if (string.IsNullOrWhiteSpace(challenge.KeyType)
+            || challenge.KeyType.Any(c => char.IsWhiteSpace(c) || c < 0x20 || c == 0x7F))
+        {
+            throw new ArgumentException("Type de clé hôte invalide.", nameof(challenge));
+        }
+
         var sshDir = Path.GetDirectoryName(KnownHostsPath)!;
         if (!Directory.Exists(sshDir))
         {
             Directory.CreateDirectory(sshDir);
-            AclHelper.RestrictToCurrentUser(sshDir, isDirectory: true); // équivalent 0700
         }
+        AclHelper.RestrictToCurrentUser(sshDir, isDirectory: true); // équivalent 0700
 
-        var token = HostLookupToken(challenge.Host, challenge.Port);
+        var token = HostLookupToken(host, port);
+        var newLine = $"{token} {challenge.KeyType} {Convert.ToBase64String(challenge.HostKey)}";
 
-        if (challenge.IsMismatch && File.Exists(KnownHostsPath))
+        var lines = new List<string>();
+        if (File.Exists(KnownHostsPath))
         {
-            // Supprime les entrées obsolètes de cet hôte (comme ssh-keygen -R).
-            var kept = File.ReadLines(KnownHostsPath)
-                .Where(l =>
+            // Matérialisation impérative avant réécriture (File.ReadLines est paresseux).
+            foreach (var l in File.ReadAllLines(KnownHostsPath))
+            {
+                if (challenge.IsMismatch)
                 {
                     var t = l.Trim();
-                    if (t.Length == 0 || t.StartsWith('#')) return true;
-                    var first = t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-                    return !HostFieldMatches(first, token);
-                });
-            File.WriteAllLines(KnownHostsPath, kept);
+                    if (t.Length > 0 && !t.StartsWith('#') && !t.StartsWith('@'))
+                    {
+                        var first = t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+                        if (HostFieldMatches(first, token)) continue;
+                    }
+                }
+                lines.Add(l);
+            }
         }
+        lines.Add(newLine);
 
-        var line = $"{token} {challenge.KeyType} {Convert.ToBase64String(challenge.HostKey)}";
-        File.AppendAllText(KnownHostsPath, line + Environment.NewLine);
-        AclHelper.RestrictToCurrentUser(KnownHostsPath, isDirectory: false); // équivalent 0600
+        var tempPath = KnownHostsPath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        try
+        {
+            File.WriteAllLines(tempPath, lines);
+            AclHelper.RestrictToCurrentUser(tempPath, isDirectory: false); // équivalent 0600
+            File.Move(tempPath, KnownHostsPath, overwrite: true);
+            AclHelper.RestrictToCurrentUser(KnownHostsPath, isDirectory: false);
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
+        }
     }
 
     /// <summary>

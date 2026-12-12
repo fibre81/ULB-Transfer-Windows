@@ -25,7 +25,22 @@ public sealed partial class HostKeyChallengeSheet : UserControl
         {
             var c = state.Challenge;
             HostText.Text = L.Fmt("HostKey.Host", c.Host, c.Port);
-            FingerprintText.Text = L.Fmt("HostKey.Fingerprint", c.FingerprintSha256);
+            if (c.IsMismatch)
+            {
+                WarningText.Text = L.Get("HostKey.MismatchWarning");
+                WarningText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Crimson);
+                var fp = L.Fmt("HostKey.Fingerprint", c.FingerprintSha256);
+                if (!string.IsNullOrEmpty(c.PreviousFingerprint))
+                    fp = L.Fmt("HostKey.PreviousFingerprint", c.PreviousFingerprint) + "\n" + fp;
+                FingerprintText.Text = fp;
+                HintText.Text = L.Get("HostKey.MismatchHint");
+            }
+            else
+            {
+                WarningText.Text = L.Get("HostKey.Warning");
+                FingerprintText.Text = L.Fmt("HostKey.Fingerprint", c.FingerprintSha256);
+                HintText.Text = L.Get("HostKey.Hint");
+            }
         }
     }
 

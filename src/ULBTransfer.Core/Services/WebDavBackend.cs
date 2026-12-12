@@ -29,6 +29,7 @@ public sealed class WebDavBackend : IFileBackend
     private readonly string _clientCertificatePassphrase;
     private readonly string _scheme;
     private HttpClient? _http;
+    private X509Certificate2? _clientCert;
     private Uri _baseUri = new("http://localhost/");
 
     public PaneEndpoint Endpoint { get; }
@@ -70,26 +71,26 @@ public sealed class WebDavBackend : IFileBackend
         };
         if (_profile.AllowInsecureTls)
         {
-            // Accept any certificate ONLY when the request still targets the expected host:
-            // a redirect to another host must not silently trust its certificate.
-            // Sur SocketsHttpHandler, le callback se branche sur SslOptions.RemoteCertificateValidationCallback
-            // (SslClientAuthenticationOptions n'a pas ServerCertificateCustomValidationCallback) ; le sender
-            // est alors le HttpRequestMessage, ce qui permet de n'accepter un certificat invalide que si la
-            // requête vise toujours l'hôte attendu.
+            // Accept any certificate ONLY when the TLS handshake targets the expected profile host:
+            // on SocketsHttpHandler, sender is SslStream (never HttpRequestMessage).
+            var expectedHost = SecurityValidator.ValidateHost(_profile.Host);
             socks.SslOptions.RemoteCertificateValidationCallback = (sender, _, _, errors) =>
             {
                 if (errors == SslPolicyErrors.None) return true;
-                return sender is HttpRequestMessage message
-                    && message.RequestUri != null
-                    && string.Equals(message.RequestUri.Host, _profile.Host, StringComparison.OrdinalIgnoreCase);
+                return sender is SslStream ssl
+                    && !string.IsNullOrEmpty(ssl.TargetHostName)
+                    && string.Equals(ssl.TargetHostName, expectedHost, StringComparison.OrdinalIgnoreCase);
             };
         }
         if (!string.IsNullOrWhiteSpace(_profile.ClientCertificatePath))
         {
             try
             {
-                socks.SslOptions.ClientCertificates.Add(new X509Certificate2(
-                    _profile.ClientCertificatePath, _clientCertificatePassphrase, X509KeyStorageFlags.Exportable));
+                _clientCert?.Dispose();
+                _clientCert = X509CertificateLoader.LoadPkcs12FromFile(
+                    _profile.ClientCertificatePath, _clientCertificatePassphrase, X509KeyStorageFlags.UserKeySet);
+                socks.SslOptions.ClientCertificates ??= new X509CertificateCollection();
+                socks.SslOptions.ClientCertificates.Add(_clientCert);
             }
             catch (Exception ex)
             {
@@ -158,6 +159,8 @@ public sealed class WebDavBackend : IFileBackend
     {
         try { _http?.Dispose(); } catch { /* best effort */ }
         _http = null;
+        try { _clientCert?.Dispose(); } catch { /* best effort */ }
+        _clientCert = null;
         return Task.CompletedTask;
     }
 
@@ -342,10 +345,15 @@ public sealed class WebDavBackend : IFileBackend
         if (resp.StatusCode != HttpStatusCode.OK && resp.StatusCode != HttpStatusCode.PartialContent)
             throw DavError(resp, norm);
 
+        // Si le serveur ignore l'en-tête Range et renvoie 200 OK, repartir de l'offset 0 et tronquer.
+        if (resp.StatusCode == HttpStatusCode.OK)
+            offset = 0;
+
         long total = expectedSize > 0 ? expectedSize : (resp.Content.Headers.ContentLength ?? 0);
         await using var remote = Throttle(await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false));
-        await using var local = new FileStream(localPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, CopyBufferSize, FileOptions.Asynchronous);
-        local.Seek(offset, SeekOrigin.Begin);
+        var fileMode = offset > 0 ? FileMode.OpenOrCreate : FileMode.Create;
+        await using var local = new FileStream(localPath, fileMode, FileAccess.Write, FileShare.None, CopyBufferSize, FileOptions.Asynchronous);
+        if (offset > 0) local.Seek(offset, SeekOrigin.Begin);
 
         var buffer = new byte[CopyBufferSize];
         long transferred = offset;
@@ -359,6 +367,7 @@ public sealed class WebDavBackend : IFileBackend
         }
         await local.FlushAsync(ct).ConfigureAwait(false);
 
+        Quarantine.MarkOfTheWeb(localPath);
         ApplyRemoteDate(localPath, remoteModificationDate);
     }
 
@@ -483,10 +492,31 @@ public sealed class WebDavBackend : IFileBackend
 
                 bool keepAuth = WebDavRedirectPolicy.IsSameOrigin(location, _host, _scheme, _port);
 
+                // Ne jamais rétrograder HTTPS vers HTTP (fuite en clair).
+                if (string.Equals(_scheme, "https", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(location.Scheme, "https", StringComparison.OrdinalIgnoreCase))
+                {
+                    response.Dispose();
+                    throw new HttpRequestException("Redirection non sécurisée (HTTPS vers HTTP) refusée.");
+                }
+
+                // Ne jamais réexpédier un corps PUT/POST ni une opération d'écriture vers une autre origine.
+                if (!keepAuth && (current.Content != null
+                    || current.Method == HttpMethod.Put
+                    || current.Method == HttpMethod.Post
+                    || current.Method == HttpMethod.Delete
+                    || string.Equals(current.Method.Method, "MOVE", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(current.Method.Method, "MKCOL", StringComparison.OrdinalIgnoreCase)))
+                {
+                    response.Dispose();
+                    throw new HttpRequestException("Redirection cross-origin refusée pour une requête avec corps ou écriture.");
+                }
+
                 var next = new HttpRequestMessage(current.Method, location);
                 foreach (var header in current.Headers)
                 {
-                    if (!keepAuth && string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
+                    if (!keepAuth && (string.Equals(header.Key, "Authorization", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(header.Key, "Cookie", StringComparison.OrdinalIgnoreCase)))
                         continue; // strip credentials on cross-origin redirect
                     next.Headers.TryAddWithoutValidation(header.Key, header.Value);
                 }
@@ -495,10 +525,24 @@ public sealed class WebDavBackend : IFileBackend
                     next.Method = HttpMethod.Get;
 
                 if (current.Content != null && (current.Method == HttpMethod.Put || current.Method == HttpMethod.Post
+                        || string.Equals(current.Method.Method, "PROPFIND", StringComparison.OrdinalIgnoreCase)
                         || (int)response.StatusCode is 307 or 308))
                 {
+                    // Plafond mémoire (2 Mo) pour éviter tout OOM sur redirection d'un gros PUT.
+                    const long MaxRedirectBodyBytes = 2 * 1024 * 1024;
+                    if (current.Content.Headers.ContentLength is > MaxRedirectBodyBytes)
+                    {
+                        response.Dispose();
+                        throw new HttpRequestException("Redirection refusée : corps de requête trop volumineux pour être rejoué.");
+                    }
                     var body = new MemoryStream();
                     await current.Content.CopyToAsync(body, cancellationToken).ConfigureAwait(false);
+                    if (body.Length > MaxRedirectBodyBytes)
+                    {
+                        body.Dispose();
+                        response.Dispose();
+                        throw new HttpRequestException("Redirection refusée : corps de requête trop volumineux pour être rejoué.");
+                    }
                     body.Position = 0;
                     next.Content = new StreamContent(body);
                     foreach (var header in current.Content.Headers)

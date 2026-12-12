@@ -24,6 +24,7 @@ public sealed class SftpBackend : IFileBackend
     private SshClient? _ssh;
     private SftpClient? _sftp;
     private volatile bool _hostKeyRefused;
+    private byte[]? _verifiedHostKey;
 
     /// <summary>UI hook asked to accept an unknown/mismatching host key. Return true to trust it.</summary>
     public Func<HostKeyChallenge, Task<bool>>? HostKeyVerifier { get; set; }
@@ -98,9 +99,12 @@ public sealed class SftpBackend : IFileBackend
         }
 
         _hostKeyRefused = false;
+        _verifiedHostKey = null;
         var ssh = new SshClient(connectionInfo);
         ssh.HostKeyReceived += OnHostKeyReceived;
         var sftp = new SftpClient(connectionInfo);
+        // SftpClient ouvre une seconde connexion SSH : vérifier aussi sa clé d'hôte (anti-MITM).
+        sftp.HostKeyReceived += OnSftpHostKeyReceived;
         try
         {
             await Task.Run(() => ssh.Connect(), ct).ConfigureAwait(false);
@@ -109,6 +113,7 @@ public sealed class SftpBackend : IFileBackend
         catch (Exception ex) when (ex is not BackendException and not OperationCanceledException)
         {
             ssh.HostKeyReceived -= OnHostKeyReceived;
+            sftp.HostKeyReceived -= OnSftpHostKeyReceived;
             try { ssh.Dispose(); } catch { /* best effort */ }
             try { sftp.Dispose(); } catch { /* best effort */ }
             if (_hostKeyRefused)
@@ -146,10 +151,12 @@ public sealed class SftpBackend : IFileBackend
             var decision = HostKeyStore.Verify(_profile.Host, _profile.Port, e.HostKey, e.HostKeyName);
             if (decision == HostKeyDecision.Trusted)
             {
+                _verifiedHostKey = (byte[])e.HostKey.Clone();
                 e.CanTrust = true;
                 return;
             }
 
+            var isMismatch = decision == HostKeyDecision.Mismatch;
             var challenge = new HostKeyChallenge
             {
                 Host = _profile.Host,
@@ -157,8 +164,8 @@ public sealed class SftpBackend : IFileBackend
                 FingerprintSha256 = HostKeyStore.FingerprintSha256(e.HostKey),
                 KeyType = e.HostKeyName,
                 HostKey = e.HostKey,
-                IsMismatch = decision == HostKeyDecision.Mismatch,
-                PreviousFingerprint = null,
+                IsMismatch = isMismatch,
+                PreviousFingerprint = isMismatch ? HostKeyStore.GetPreviousFingerprint(_profile.Host, _profile.Port) : null,
             };
 
             bool accept = false;
@@ -169,6 +176,7 @@ public sealed class SftpBackend : IFileBackend
             if (accept)
             {
                 HostKeyStore.Trust(challenge);
+                _verifiedHostKey = (byte[])e.HostKey.Clone();
                 e.CanTrust = true;
             }
             else
@@ -182,6 +190,18 @@ public sealed class SftpBackend : IFileBackend
             _hostKeyRefused = true;
             e.CanTrust = false;
         }
+    }
+
+    private void OnSftpHostKeyReceived(object? sender, HostKeyEventArgs e)
+    {
+        var expected = _verifiedHostKey;
+        if (expected != null && e.HostKey.AsSpan().SequenceEqual(expected))
+        {
+            e.CanTrust = true;
+            return;
+        }
+        _hostKeyRefused = true;
+        e.CanTrust = false;
     }
 
     private static BackendException TranslateConnectError(Exception ex) => ex switch
@@ -253,6 +273,7 @@ public sealed class SftpBackend : IFileBackend
             int? posix = mode & 0x1FF;
             string permString = PosixModeToString(mode);
 
+            var itemPath = RemotePathHelper.Joining(norm, f.Name);
             string? linkTarget = null;
             if (f.IsSymbolicLink)
             {
@@ -262,7 +283,7 @@ public sealed class SftpBackend : IFileBackend
                 {
                     linkTarget = await Task.Run(() =>
                     {
-                        using var cmd = Ssh.RunCommand("readlink " + PosixQuote(f.FullName));
+                        using var cmd = Ssh.RunCommand("readlink -- " + PosixQuote(itemPath));
                         cmd.Execute();
                         return cmd.ExitStatus == 0 && !string.IsNullOrWhiteSpace(cmd.Result)
                             ? cmd.Result.Trim()
@@ -275,7 +296,7 @@ public sealed class SftpBackend : IFileBackend
             result.Add(new FileItem
             {
                 Name = f.Name,
-                Path = RemotePathHelper.Joining(norm, f.Name),
+                Path = itemPath,
                 IsDirectory = f.IsDirectory,
                 IsSymlink = f.IsSymbolicLink,
                 SymlinkTarget = linkTarget,
@@ -336,10 +357,12 @@ public sealed class SftpBackend : IFileBackend
         foreach (var f in Sftp.ListDirectory(path))
         {
             if (f.Name is "." or "..") continue;
+            if (!SecurityValidator.IsSafeSingleEntryName(f.Name)) continue;
+            var childPath = RemotePathHelper.Joining(path, f.Name);
             if (f.IsDirectory && !f.IsSymbolicLink)
-                DeleteRecursive(f.FullName, true);
+                DeleteRecursive(childPath, true);
             else
-                Sftp.Delete(f.FullName);
+                Sftp.Delete(childPath);
         }
         Sftp.DeleteDirectory(path);
     }
@@ -414,8 +437,9 @@ public sealed class SftpBackend : IFileBackend
             if (offset > 0)
                 await Task.Run(() => remote.Seek(offset, SeekOrigin.Begin), ct).ConfigureAwait(false);
 
-            await using var local = new FileStream(localPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, CopyBufferSize, FileOptions.Asynchronous);
-            local.Seek(offset, SeekOrigin.Begin);
+            var fileMode = offset > 0 ? FileMode.OpenOrCreate : FileMode.Create;
+            await using var local = new FileStream(localPath, fileMode, FileAccess.Write, FileShare.None, CopyBufferSize, FileOptions.Asynchronous);
+            if (offset > 0) local.Seek(offset, SeekOrigin.Begin);
 
             Stream limited = Throttle(remote);
             var buffer = new byte[CopyBufferSize];
@@ -435,6 +459,7 @@ public sealed class SftpBackend : IFileBackend
             remote.Dispose();
         }
 
+        Quarantine.MarkOfTheWeb(localPath);
         ApplyRemoteDate(localPath, remoteModificationDate);
     }
 
@@ -460,7 +485,8 @@ public sealed class SftpBackend : IFileBackend
         SftpFileStream remote;
         try
         {
-            remote = await Task.Run(() => Sftp.Open(norm, FileMode.OpenOrCreate, FileAccess.Write), ct).ConfigureAwait(false);
+            var remoteMode = offset > 0 ? FileMode.OpenOrCreate : FileMode.Create;
+            remote = await Task.Run(() => Sftp.Open(norm, remoteMode, FileAccess.Write), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not BackendException)
         {
@@ -505,7 +531,7 @@ public sealed class SftpBackend : IFileBackend
                 {
                     await Task.Run(() =>
                     {
-                        using var cmd = Ssh.RunCommand("touch -d @" + new DateTimeOffset(utc).ToUnixTimeSeconds() + " " + PosixQuote(norm));
+                        using var cmd = Ssh.RunCommand("touch -d @" + new DateTimeOffset(utc).ToUnixTimeSeconds() + " -- " + PosixQuote(norm));
                         cmd.Execute();
                     }, ct).ConfigureAwait(false);
                 }
@@ -529,7 +555,7 @@ public sealed class SftpBackend : IFileBackend
         var norm = RemotePathHelper.Normalize(path);
         // The path is single-quoted POSIX-side because the server executes this
         // through its own shell ("exec" channel), never through a local shell.
-        var command = "sha256sum " + PosixQuote(norm);
+        var command = "sha256sum -- " + PosixQuote(norm);
         try
         {
             var (exitStatus, stdout, _) = await Task.Run(() =>

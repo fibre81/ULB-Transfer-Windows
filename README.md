@@ -4,19 +4,19 @@ Version Windows de l'app macOS **ULB Transfer** (`/Users/choukrimazid/Dev/ULB-Tr
 client **SFTP / FTP / FTPS / WebDAV(S)** en **double panneau**, avec la même sécurité que la version macOS.
 
 Stack : **WinUI 3** (`net10.0-windows10.0.19041`), **Windows App SDK 1.8** self-contained, unpackaged (`WindowsPackageType=None`),
-**Core** en `net8.0` testable cross-platform. Même pattern de projet que `Pdf-ULB-Windows`.
+**Core** en `net10.0` testable cross-platform. Même pattern de projet que `Pdf-ULB-Windows`.
 
 ## Structure
 
 ```
 ULBTransfer.sln
 src/
-  ULBTransfer.Core/          bibliothèque net8.0 (testable partout)
+  ULBTransfer.Core/          bibliothèque net10.0 (testable partout)
     Models/                  ConnectionProfile, FileItem, PaneEndpoint, AppPreferences, RemotePathHelper, TransferTask…
     Services/
       IFileBackend.cs        contrat des backends
       SftpBackend.cs         SSH.NET (auth mot de passe en mémoire, clé privée, proxy SOCKS5/HTTP, throttle)
-      FtpBackend.cs          FluentFTP (FTPS explicite/implicite, proxy, rate limit, XSHA1/XCRC, MFMT)
+      FtpBackend.cs          FluentFTP (FTPS explicite/implicite, fail-closed si proxy activé, rate limit, XSHA1/XCRC, MFMT)
       WebDavBackend.cs       HttpClient PROPFIND/MKCOL/MOVE/GET/PUT + redirect policy (strip Authorization cross-origin)
       LocalFileBackend.cs    opérations locales, copie atomique, corbeille
       TransferManager.cs     file d'attente, reprise, conflits, vérification SHA-256, dates préservées
@@ -31,7 +31,7 @@ src/
       MultiRenameEngine.cs, RecursiveSearchService.cs, GitService.cs, FileDiffService.cs,
       ChecksumService.cs, RemoteEditManager.cs, ActivityLogStore.cs, PreferencesStore.cs
   ULBTransfer/               app WinUI 3 (Views/, ViewModels/, Strings/fr|en, Assets/)
-tests/ULBTransfer.Core.Tests/  xUnit net8.0 (sécurité, parsers, transferts, archives…)
+tests/ULBTransfer.Core.Tests/  xUnit net10.0 (sécurité, parsers, transferts, archives…)
 ```
 
 ## Build (sur une machine Windows)
@@ -45,7 +45,7 @@ dotnet build src/ULBTransfer/ULBTransfer.csproj -c Release -p:Platform=x64
 # binaire : src/ULBTransfer/bin/x64/Release/net10.0-windows10.0.19041.0/win-x64/ULBTransfer.exe (self-contained)
 ```
 
-Tests (Core, cross-platform — tournent aussi sur Linux/macOS avec le SDK .NET 8) :
+Tests (Core, cross-platform — tournent aussi sur Linux/macOS avec le SDK .NET 10) :
 
 ```powershell
 dotnet test tests/ULBTransfer.Core.Tests/ULBTransfer.Core.Tests.csproj -c Release

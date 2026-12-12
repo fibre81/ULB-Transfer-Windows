@@ -92,6 +92,11 @@ public sealed class TransferManager
         var toInsert = new List<TransferTaskItem>();
         foreach (var item in items)
         {
+            if (!SecurityValidator.IsSafeSingleEntryName(item.Name))
+            {
+                ActivityLogStore.Instance.Log(LogLevel.Security, "Transfert", $"Nom de fichier non sûr refusé : {item.Name}");
+                continue;
+            }
             var finalName = item.Name;
             if (existingByName.TryGetValue(item.Name, out var existing))
             {
@@ -118,6 +123,12 @@ public sealed class TransferManager
             string destPath = IsLocal(destinationEndpoint)
                 ? Path.Combine(destinationDirectory, finalName)
                 : RemotePathHelper.Joining(destinationDirectory, finalName);
+
+            if (IsLocal(destinationEndpoint) && !PathSafety.IsDescendantPath(destPath, destinationDirectory))
+            {
+                ActivityLogStore.Instance.Log(LogLevel.Security, "Transfert", $"Destination hors du dossier cible refusée : {finalName}");
+                continue;
+            }
 
             // Guard: never copy/move an item onto itself or a folder into its own descendant.
             if (Equals(sourceEndpoint, destinationEndpoint))
@@ -397,10 +408,21 @@ public sealed class TransferManager
                 ct.ThrowIfCancellationRequested();
                 var child = children[i];
                 if (child.IsSymlink && child.IsDirectory) continue; // never follow directory symlinks
+                if (!SecurityValidator.IsSafeSingleEntryName(child.Name))
+                {
+                    ActivityLogStore.Instance.Log(LogLevel.Security, "Transfert", $"Entrée ignorée (nom non sûr) : {child.Name}");
+                    continue;
+                }
 
                 string childDest = IsLocal(destBackend.Endpoint)
                     ? Path.Combine(destPath, child.Name)
                     : RemotePathHelper.Joining(destPath, child.Name);
+
+                if (IsLocal(destBackend.Endpoint) && !PathSafety.IsDescendantPath(childDest, destPath))
+                {
+                    ActivityLogStore.Instance.Log(LogLevel.Security, "Transfert", $"Entrée ignorée (traversée de chemin) : {child.Name}");
+                    continue;
+                }
 
                 var childProgress = new Progress<TransferProgress>(p => progress.Report(new TransferProgress(i + 1, totalChildren)));
                 await TransferRecursivelyAsync(
@@ -426,6 +448,8 @@ public sealed class TransferManager
                 break;
             case (false, true):
                 await sourceBackend.DownloadFileAsync(sourcePath, destPath, expectedSize, resume, sourceModificationDate, ct, progress).ConfigureAwait(false);
+                // Mark-of-the-Web posé avant la restauration de la date pour préserver le mtime.
+                Quarantine.MarkOfTheWeb(destPath);
                 PreserveLocalModificationDate(destPath, sourceModificationDate);
                 await VerifyTransferIntegrityAsync(destPath, sourceBackend, sourcePath, "téléchargement", ct).ConfigureAwait(false);
                 break;
@@ -434,6 +458,7 @@ public sealed class TransferManager
                     // Server-to-server: stage through a private temp directory (%TEMP% is per-user on Windows).
                     var stageDir = Path.Combine(Path.GetTempPath(), "ulb-stage-" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(stageDir);
+                    AclHelper.RestrictToCurrentUser(stageDir, isDirectory: true);
                     try
                     {
                         var tempFile = Path.Combine(stageDir, "payload");
@@ -493,6 +518,11 @@ public sealed class TransferManager
         var local = await ChecksumService.ComputeAsync(localPath).ConfigureAwait(false);
         if (ChecksumService.MatchesExpected(remoteHash, local) == null)
         {
+            if (direction == "téléchargement")
+            {
+                // Supprime le fichier téléchargé corrompu/altéré pour éviter qu'il ne soit ouvert.
+                try { if (File.Exists(localPath)) File.Delete(localPath); } catch { /* best effort */ }
+            }
             ActivityLogStore.Instance.Log(LogLevel.Error, "Transfert",
                 $"Vérification d'intégrité échouée ({direction}) : {Path.GetFileName(localPath)} — empreinte distante {remoteHash} ≠ empreinte locale.");
             throw BackendException.TransferFailed($"vérification d'intégrité échouée ({direction}) pour {Path.GetFileName(localPath)}");

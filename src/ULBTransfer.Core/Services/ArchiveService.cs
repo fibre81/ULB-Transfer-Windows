@@ -23,6 +23,14 @@ public enum ArchiveFormat
 /// </summary>
 public static class ArchiveService
 {
+    /// <summary>Plafond anti-Zip Bomb : nombre maximal d'entrées extraites.</summary>
+    public const int MaxExtractEntries = 50_000;
+    /// <summary>Plafond anti-Zip Bomb : taille totale décompressée maximale (2 Gio).</summary>
+    public const long MaxExtractTotalBytes = 2L * 1024 * 1024 * 1024;
+
+    private static string TarExecutable => OperatingSystem.IsWindows()
+        ? Path.Combine(Environment.SystemDirectory, "tar.exe")
+        : "tar";
     public static bool IsSupportedArchive(FileItem item)
     {
         if (item.IsDirectory) return false;
@@ -73,7 +81,8 @@ public static class ArchiveService
 
     private static async Task<List<ArchiveEntry>> ListTarEntriesAsync(string archivePath, CancellationToken ct)
     {
-        var res = await RunTarAsync(new[] { "-tvf", archivePath }, archivePath, ct).ConfigureAwait(false);
+        var workDir = Path.GetDirectoryName(Path.GetFullPath(archivePath)) ?? Path.GetTempPath();
+        var res = await RunTarAsync(new[] { "-tvf", archivePath }, workDir, ct).ConfigureAwait(false);
         if (res.ExitCode != 0)
             throw BackendException.OperationFailed(string.IsNullOrWhiteSpace(res.StdErr)
                 ? "Impossible de lire l'archive TAR."
@@ -81,19 +90,36 @@ public static class ArchiveService
         return ParseTarVerboseLines(res.StdOut);
     }
 
-    /// <summary>Parses `tar -tvf` lines: first field is the mode ("drwxr-xr-x", "lrwxrwxrwx", "-rw-r--r--"), last field the path (with " -> target" for links). Testable.</summary>
+    /// <summary>
+    /// Parses `tar -tvf` lines: first field is the mode ("drwxr-xr-x", "lrwxrwxrwx", "-rw-r--r--"),
+    /// last field the path (with " -> target" for links). Fail-closed: any unrecognized or special
+    /// entry (device, FIFO, malformed line) is flagged unsafe rather than silently skipped. Testable.
+    /// </summary>
     public static List<ArchiveEntry> ParseTarVerboseLines(string stdout)
     {
         var entries = new List<ArchiveEntry>();
         foreach (var raw in stdout.Split('\n'))
         {
             var line = raw.TrimEnd('\r');
-            if (line.Length < 10) continue;
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (line.Length < 10)
+            {
+                entries.Add(new ArchiveEntry(line, false, false, true, "Entrée TAR non reconnue (bloquée par sécurité)"));
+                continue;
+            }
             var first = line[0];
-            if (first is not ('-' or 'd' or 'l' or 'h')) continue;
+            if (first is not ('-' or 'd' or 'l' or 'h'))
+            {
+                entries.Add(new ArchiveEntry(line, false, false, true, "Type d'entrée TAR spécial bloqué (périphérique/FIFO)"));
+                continue;
+            }
 
             var fields = SplitPreservingTail(line, 8);
-            if (fields.Count < 9) continue;
+            if (fields.Count < 9)
+            {
+                entries.Add(new ArchiveEntry(line, false, false, true, "Ligne TAR mal formée (bloquée par sécurité)"));
+                continue;
+            }
             var mode = fields[0];
             var entryPath = fields[8];
 
@@ -128,17 +154,22 @@ public static class ArchiveService
 
     /// <summary>
     /// A ZipSlip-unsafe entry path is absolute (rooted /, \ or drive letter), contains a
-    /// NUL byte, or contains a ".." component after normalizing separators.
+    /// control char, NTFS ADS (:), Windows reserved device name, or a ".." component.
     /// </summary>
     public static bool IsZipSlipUnsafe(string entryPath)
     {
         if (string.IsNullOrEmpty(entryPath)) return true;
-        if (entryPath[0] == '/' || entryPath[0] == '\\' || entryPath.Contains('\0')) return true;
-        if (entryPath.Length >= 2 && char.IsLetter(entryPath[0]) && entryPath[1] == ':') return true;
+        if (entryPath[0] == '/' || entryPath[0] == '\\') return true;
+        foreach (var c in entryPath)
+        {
+            if (c < 0x20 || c == 0x7F || c == ':') return true;
+        }
         var normalized = entryPath.Replace('\\', '/');
         foreach (var part in normalized.Split('/'))
         {
+            if (part.Length == 0) continue;
             if (part == "..") return true;
+            if (part != "." && !SecurityValidator.IsSafeSingleEntryName(part)) return true;
         }
         return false;
     }
@@ -193,16 +224,29 @@ public static class ArchiveService
 
     /// <summary>
     /// Extracts an archive only after scanning EVERY entry for ZipSlip (absolute paths,
-    /// "..", NUL) and symlink/hardlink entries. A TOCTOU guard aborts when the archive file
-    /// changed (size or mtime) between the scan and the extraction.
+    /// "..", control chars, NTFS ADS, Windows device names), symlinks/hardlinks, and
+    /// decompression bomb limits. ZIP archives are opened ONCE and extracted from the
+    /// same handle (no TOCTOU window); TAR archives use a TOCTOU guard (size+mtime).
+    /// Mark-of-the-Web is propagated to extracted files when the archive carries MOTW.
     /// </summary>
     public static async Task ExtractSafelyAsync(string archivePath, string destinationDirectory, CancellationToken ct = default)
     {
+        var propagateMotw = Quarantine.HasMarkOfTheWeb(archivePath);
+        var lower = archivePath.ToLowerInvariant();
+
+        if (lower.EndsWith(".zip", StringComparison.Ordinal))
+        {
+            await Task.Run(() => ExtractZipSafely(archivePath, destinationDirectory, propagateMotw, ct), ct).ConfigureAwait(false);
+            return;
+        }
+
         var before = File.Exists(archivePath)
             ? (Size: new FileInfo(archivePath).Length, Mtime: File.GetLastWriteTimeUtc(archivePath))
             : ((long Size, DateTime Mtime)?)null;
 
         var entries = await ListEntriesAsync(archivePath, ct).ConfigureAwait(false);
+        if (entries.Count > MaxExtractEntries)
+            throw BackendException.OperationFailed($"Archive refusée : trop d'entrées ({entries.Count} > {MaxExtractEntries}).");
         var bad = entries.FirstOrDefault(e => e.IsUnsafe);
         if (bad != null)
             throw BackendException.OperationFailed($"Entrée dangereuse refusée : {bad.Path} ({bad.UnsafeReason ?? "non sûr"})");
@@ -215,18 +259,105 @@ public static class ArchiveService
         }
 
         Directory.CreateDirectory(destinationDirectory);
-        var lower = archivePath.ToLowerInvariant();
-        if (lower.EndsWith(".zip", StringComparison.Ordinal))
+        var res = await RunTarAsync(new[] { "-xf", archivePath, "-C", destinationDirectory }, destinationDirectory, ct).ConfigureAwait(false);
+        if (res.ExitCode != 0)
+            throw BackendException.OperationFailed(string.IsNullOrWhiteSpace(res.StdErr)
+                ? "Extraction TAR échouée."
+                : res.StdErr.Trim());
+
+        if (propagateMotw)
         {
-            await Task.Run(() => ZipFile.ExtractToDirectory(archivePath, destinationDirectory, overwriteFiles: true), ct).ConfigureAwait(false);
+            foreach (var entry in entries)
+            {
+                if (entry.IsDirectory) continue;
+                var candidate = Path.GetFullPath(Path.Combine(destinationDirectory, entry.Path.Replace('/', Path.DirectorySeparatorChar)));
+                if (PathSafety.IsDescendantPath(candidate, destinationDirectory) && File.Exists(candidate))
+                    Quarantine.MarkOfTheWeb(candidate);
+            }
         }
-        else
+    }
+
+    private static void ExtractZipSafely(string archivePath, string destinationDirectory, bool propagateMotw, CancellationToken ct)
+    {
+        using var archive = ZipFile.OpenRead(archivePath);
+        if (archive.Entries.Count > MaxExtractEntries)
+            throw BackendException.OperationFailed($"Archive refusée : trop d'entrées ({archive.Entries.Count} > {MaxExtractEntries}).");
+
+        var destFull = Path.GetFullPath(destinationDirectory);
+        long declaredTotal = 0;
+
+        // Passe 1 : validation complète avant d'écrire le moindre octet sur disque.
+        foreach (var entry in archive.Entries)
         {
-            var res = await RunTarAsync(new[] { "-xf", archivePath, "-C", destinationDirectory }, destinationDirectory, ct).ConfigureAwait(false);
-            if (res.ExitCode != 0)
-                throw BackendException.OperationFailed(string.IsNullOrWhiteSpace(res.StdErr)
-                    ? "Extraction TAR échouée."
-                    : res.StdErr.Trim());
+            ct.ThrowIfCancellationRequested();
+            var name = entry.FullName;
+            int mode = entry.ExternalAttributes >> 16;
+            bool isSymlink = (mode & 0xF000) == 0xA000;
+            if (isSymlink)
+                throw BackendException.OperationFailed($"Entrée dangereuse refusée : {name} (Lien symbolique bloqué)");
+            if (IsZipSlipUnsafe(name))
+                throw BackendException.OperationFailed($"Entrée dangereuse refusée : {name} (Chemin dangereux)");
+
+            var relPath = name.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar);
+            if (relPath.Length > 0)
+            {
+                var target = Path.GetFullPath(Path.Combine(destFull, relPath));
+                if (!PathSafety.IsDescendantPath(target, destFull))
+                    throw BackendException.OperationFailed($"Entrée dangereuse refusée : {name} (hors dossier cible)");
+            }
+
+            declaredTotal += Math.Max(0, entry.Length);
+            if (declaredTotal > MaxExtractTotalBytes)
+                throw BackendException.OperationFailed("Archive refusée : taille décompressée excessive (Zip Bomb suspectée).");
+        }
+
+        // Passe 2 : extraction directe depuis le même handle ouvert, avec comptage réel des octets écrits.
+        Directory.CreateDirectory(destFull);
+        long totalWritten = 0;
+        var buffer = new byte[256 * 1024];
+
+        foreach (var entry in archive.Entries)
+        {
+            ct.ThrowIfCancellationRequested();
+            var name = entry.FullName;
+            int mode = entry.ExternalAttributes >> 16;
+            bool isDir = name.EndsWith('/') || name.EndsWith('\\') || (mode & 0xF000) == 0x4000;
+            var relPath = name.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar);
+            if (relPath.Length == 0) continue;
+
+            var target = Path.GetFullPath(Path.Combine(destFull, relPath));
+            if (!PathSafety.IsDescendantPath(target, destFull))
+                throw BackendException.OperationFailed($"Entrée dangereuse refusée : {name}");
+
+            if (isDir)
+            {
+                Directory.CreateDirectory(target);
+                continue;
+            }
+
+            var parent = Path.GetDirectoryName(target);
+            if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+
+            using (var src = entry.Open())
+            using (var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                int read;
+                while ((read = src.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    totalWritten += read;
+                    if (totalWritten > MaxExtractTotalBytes)
+                    {
+                        dst.Dispose();
+                        try { File.Delete(target); } catch { /* best effort */ }
+                        throw BackendException.OperationFailed("Extraction interrompue : taille décompressée excessive (Zip Bomb suspectée).");
+                    }
+                    dst.Write(buffer, 0, read);
+                }
+            }
+
+            if (propagateMotw)
+                Quarantine.MarkOfTheWeb(target);
         }
     }
 
@@ -236,7 +367,7 @@ public static class ArchiveService
     {
         var psi = new ProcessStartInfo
         {
-            FileName = "tar", // inbox bsdtar on Windows 10+
+            FileName = TarExecutable, // inbox bsdtar (System32\tar.exe on Windows 10+)
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
             RedirectStandardOutput = true,

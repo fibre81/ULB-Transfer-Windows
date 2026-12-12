@@ -26,16 +26,16 @@ jobs:
       - name: Run Core tests
         run: dotnet test tests/ULBTransfer.Core.Tests/ULBTransfer.Core.Tests.csproj -c Release
 
-  # Core tests are cross-platform (net8.0): run them on Linux too, fast feedback.
+  # Core tests are cross-platform (net10.0): run them on Linux too, fast feedback.
   test-core-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 8 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Run Core tests (Linux)
         run: dotnet test tests/ULBTransfer.Core.Tests/ULBTransfer.Core.Tests.csproj -c Release

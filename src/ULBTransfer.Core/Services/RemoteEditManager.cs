@@ -44,6 +44,7 @@ public sealed class RemoteEditManager : IDisposable
         _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
         _stagingDir = Path.Combine(Path.GetTempPath(), "ulb-edit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_stagingDir);
+        AclHelper.RestrictToCurrentUser(_stagingDir, isDirectory: true);
 
         _watcher = new FileSystemWatcher(_stagingDir)
         {
@@ -91,7 +92,10 @@ public sealed class RemoteEditManager : IDisposable
             var sessionId = Guid.NewGuid();
             var sessionDir = Path.Combine(_stagingDir, sessionId.ToString("N")[..8]);
             Directory.CreateDirectory(sessionDir);
+            AclHelper.RestrictToCurrentUser(sessionDir, isDirectory: true);
             var localPath = Path.Combine(sessionDir, item.Name);
+            if (!PathSafety.IsDescendantPath(localPath, sessionDir))
+                throw BackendException.OperationFailed($"Chemin local non sûr : {item.Name}");
 
             await backend.DownloadFileAsync(item.Path, localPath, item.Size, false, null, ct, null).ConfigureAwait(false);
 

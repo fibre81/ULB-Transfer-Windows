@@ -59,25 +59,43 @@ public static class CredentialStore
 
     private static void SaveSecret(byte[] plain, string entropy, string filePath)
     {
-        if (!OperatingSystem.IsWindows()) return; // DPAPI n'existe que sous Windows
-        var dir = Path.GetDirectoryName(filePath)!;
-        Directory.CreateDirectory(dir);
-        AclHelper.RestrictToCurrentUser(dir, isDirectory: true);
+        try
+        {
+            if (!OperatingSystem.IsWindows()) return; // DPAPI n'existe que sous Windows
+            var dir = Path.GetDirectoryName(filePath)!;
+            Directory.CreateDirectory(dir);
+            AclHelper.RestrictToCurrentUser(dir, isDirectory: true);
 
-        var entropyBytes = Encoding.UTF8.GetBytes(entropy);
-        var protectedBytes = ProtectedData.Protect(plain, entropyBytes, DataProtectionScope.CurrentUser);
-        File.WriteAllBytes(filePath, protectedBytes);
-        AclHelper.RestrictToCurrentUser(filePath, isDirectory: false);
+            var entropyBytes = Encoding.UTF8.GetBytes(entropy);
+            var protectedBytes = ProtectedData.Protect(plain, entropyBytes, DataProtectionScope.CurrentUser);
+            var tempPath = filePath + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+            try
+            {
+                File.WriteAllBytes(tempPath, protectedBytes);
+                AclHelper.RestrictToCurrentUser(tempPath, isDirectory: false);
+                File.Move(tempPath, filePath, overwrite: true);
+                AclHelper.RestrictToCurrentUser(filePath, isDirectory: false);
+            }
+            finally
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
+            }
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
     }
 
     private static string? LoadSecret(string entropy, string filePath)
     {
         if (!OperatingSystem.IsWindows() || !File.Exists(filePath)) return null;
+        byte[]? plain = null;
         try
         {
             var protectedBytes = File.ReadAllBytes(filePath);
             var entropyBytes = Encoding.UTF8.GetBytes(entropy);
-            var plain = ProtectedData.Unprotect(protectedBytes, entropyBytes, DataProtectionScope.CurrentUser);
+            plain = ProtectedData.Unprotect(protectedBytes, entropyBytes, DataProtectionScope.CurrentUser);
             var text = Encoding.UTF8.GetString(plain);
             return text.Length == 0 ? null : text;
         }
@@ -92,6 +110,10 @@ public static class CredentialStore
         catch (UnauthorizedAccessException)
         {
             return null;
+        }
+        finally
+        {
+            if (plain != null) CryptographicOperations.ZeroMemory(plain);
         }
     }
 

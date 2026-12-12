@@ -123,4 +123,19 @@ public class TransferManagerTests : IDisposable
         Assert.NotEqual("a.txt", task.FileName); // renamed to keep both
         Assert.True(File.Exists(Path.Combine(_dir, task.FileName)));
     }
+
+    [Fact]
+    public async Task Enqueue_UnsafeEntryName_IsRejected()
+    {
+        var cm = new ConnectionManager();
+        var fake = new FakeBackend();
+        fake.Files["/../../evil.txt"] = new byte[] { 1 };
+        cm.RegisterBackendForTesting(fake);
+        var tm = new TransferManager(cm);
+
+        var item = new FileItem { Name = "../evil.txt", Path = "/../../evil.txt", Size = 1 };
+        tm.Enqueue(new[] { item }, fake.Endpoint, PaneEndpoint.Local, _dir);
+        await Task.Delay(200);
+        Assert.Empty(tm.Tasks);
+    }
 }

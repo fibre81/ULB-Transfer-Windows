@@ -20,6 +20,7 @@ public sealed class FtpBackend : IFileBackend
     private readonly string _password;
     private readonly string _clientCertificatePassphrase;
     private FtpClient? _client;
+    private X509Certificate2? _clientCert;
 
     public PaneEndpoint Endpoint { get; }
     public string DefaultDirectory { get; private set; } = "/";
@@ -77,8 +78,10 @@ public sealed class FtpBackend : IFileBackend
         {
             try
             {
-                client.Config.ClientCertificates.Add(new X509Certificate2(
-                    _profile.ClientCertificatePath, _clientCertificatePassphrase, X509KeyStorageFlags.Exportable));
+                _clientCert?.Dispose();
+                _clientCert = X509CertificateLoader.LoadPkcs12FromFile(
+                    _profile.ClientCertificatePath, _clientCertificatePassphrase, X509KeyStorageFlags.UserKeySet);
+                client.Config.ClientCertificates.Add(_clientCert);
             }
             catch (Exception ex)
             {
@@ -89,10 +92,13 @@ public sealed class FtpBackend : IFileBackend
         var prefs = AppPreferences.Load();
         if (prefs.ProxyEnabled && !string.IsNullOrWhiteSpace(prefs.ProxyHost))
         {
-            // FluentFTP 49 n'offre aucun point d'attache public pour un proxy sur FtpClient
-            // (ni client.Proxy, ni membre FtpConfig, ni FtpProxyType) : connexion directe + warning.
-            ActivityLogStore.Instance.Log(LogLevel.Warning, "FTP",
-                $"Proxy {prefs.ProxyType}://{prefs.ProxyHost}:{prefs.ProxyPort} non supporté par FluentFTP 49 — connexion directe.");
+            // Fail-closed : FluentFTP 49 ne supporte pas les proxys sur FtpClient ; ne pas
+            // contourner silencieusement le proxy configuré par l'utilisateur.
+            ActivityLogStore.Instance.Log(LogLevel.Error, "FTP",
+                $"Connexion bloquée : le proxy {prefs.ProxyType}://{prefs.ProxyHost}:{prefs.ProxyPort} n'est pas supporté en FTP/FTPS (FluentFTP 49).");
+            try { client.Dispose(); } catch { /* best effort */ }
+            throw BackendException.ConnectionFailed(
+                "Le proxy configuré n'est pas supporté en FTP/FTPS (connexion directe refusée par sécurité). Utilisez SFTP/WebDAV ou désactivez le proxy.");
         }
 
         if (prefs.BandwidthLimitKBps > 0)
@@ -154,6 +160,8 @@ public sealed class FtpBackend : IFileBackend
             try { if (client.IsConnected) client.Disconnect(); } catch { /* best effort */ }
             try { client.Dispose(); } catch { /* best effort */ }
         }
+        try { _clientCert?.Dispose(); } catch { /* best effort */ }
+        _clientCert = null;
         return Task.CompletedTask;
     }
 
@@ -162,6 +170,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task<IReadOnlyList<FileItem>> ListDirectoryAsync(string path, CancellationToken ct = default)
     {
         var norm = RemotePathHelper.Normalize(path);
+        SecurityValidator.ValidateFtpCommandArgument(norm);
         FtpListItem[] items;
         try
         {
@@ -210,6 +219,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task CreateDirectoryAsync(string path, CancellationToken ct = default)
     {
         var norm = RemotePathHelper.Normalize(path);
+        SecurityValidator.ValidateFtpCommandArgument(norm);
         try
         {
             await Task.Run(() =>
@@ -232,6 +242,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task DeleteItemAsync(string path, bool isDirectory, CancellationToken ct = default)
     {
         var norm = RemotePathHelper.Normalize(path);
+        SecurityValidator.ValidateFtpCommandArgument(norm);
         try
         {
             await Task.Run(() => DeleteRecursive(norm, isDirectory), ct).ConfigureAwait(false);
@@ -252,10 +263,13 @@ public sealed class FtpBackend : IFileBackend
         foreach (var child in Client.GetListing(path, FtpListOption.AllFiles))
         {
             if (child.Name is "." or "..") continue;
+            if (!SecurityValidator.IsSafeSingleEntryName(child.Name)) continue;
+            var childPath = RemotePathHelper.Joining(path, child.Name);
+            SecurityValidator.ValidateFtpCommandArgument(childPath);
             if (child.Type == FtpObjectType.Directory)
-                DeleteRecursive(child.FullName, true);
+                DeleteRecursive(childPath, true);
             else
-                Client.DeleteFile(child.FullName);
+                Client.DeleteFile(childPath);
         }
         Client.DeleteDirectory(path, FtpListOption.Auto);
     }
@@ -264,6 +278,8 @@ public sealed class FtpBackend : IFileBackend
     {
         var oldNorm = RemotePathHelper.Normalize(oldPath);
         var newNorm = RemotePathHelper.Normalize(newPath);
+        SecurityValidator.ValidateFtpCommandArgument(oldNorm);
+        SecurityValidator.ValidateFtpCommandArgument(newNorm);
         try
         {
             await Task.Run(() => Client.Rename(oldNorm, newNorm), ct).ConfigureAwait(false);
@@ -296,6 +312,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task DownloadFileAsync(string remotePath, string localPath, long expectedSize, bool resume, DateTime? remoteModificationDate, CancellationToken ct, IProgress<TransferProgress>? progress = null)
     {
         var norm = RemotePathHelper.Normalize(remotePath);
+        SecurityValidator.ValidateFtpCommandArgument(norm);
         var dir = Path.GetDirectoryName(localPath);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
@@ -320,6 +337,8 @@ public sealed class FtpBackend : IFileBackend
         if (status != FtpStatus.Success)
             throw BackendException.TransferFailed("Téléchargement FTP échoué : " + norm);
 
+        Quarantine.MarkOfTheWeb(localPath);
+
         if (remoteModificationDate.HasValue)
         {
             try { File.SetLastWriteTimeUtc(localPath, remoteModificationDate.Value.ToUniversalTime()); } catch { /* best effort */ }
@@ -329,6 +348,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task UploadFileAsync(string localPath, string remotePath, bool resume, DateTime? sourceModificationDate, CancellationToken ct, IProgress<TransferProgress>? progress = null)
     {
         var norm = RemotePathHelper.Normalize(remotePath);
+        SecurityValidator.ValidateFtpCommandArgument(norm);
         var existsMode = resume ? FtpRemoteExists.Resume : FtpRemoteExists.Overwrite;
         var localSize = new FileInfo(localPath).Length;
         // FtpProgress n'a pas de taille totale en v49 : la taille locale fait foi.

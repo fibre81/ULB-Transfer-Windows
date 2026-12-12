@@ -167,18 +167,21 @@ public sealed class LocalFileBackend : IFileBackend
         var mode = isDir ? (readOnly ? 0x555 : 0x755) : (readOnly ? 0x444 : 0x644);
 
         string owner = "", group = "";
-        try
+        if (OperatingSystem.IsWindows())
         {
-            // .NET 8 : pas de File.GetAccessControl(string) statique — on passe par les
-            // extensions FileSystemAclExtensions sur FileInfo/DirectoryInfo (assembly inbox).
-            var security = isDir
-                ? (ObjectSecurity)new DirectoryInfo(f.FullName).GetAccessControl()
-                : new FileInfo(f.FullName).GetAccessControl();
-            owner = security.GetOwner(typeof(NTAccount))?.Value ?? "";
-            group = security.GetGroup(typeof(NTAccount))?.Value ?? "";
+            try
+            {
+                // .NET : pas de File.GetAccessControl(string) statique — on passe par les
+                // extensions FileSystemAclExtensions sur FileInfo/DirectoryInfo (assembly inbox).
+                var security = isDir
+                    ? (ObjectSecurity)new DirectoryInfo(f.FullName).GetAccessControl()
+                    : new FileInfo(f.FullName).GetAccessControl();
+                owner = security.GetOwner(typeof(NTAccount))?.Value ?? "";
+                group = security.GetGroup(typeof(NTAccount))?.Value ?? "";
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
 
         return new FileItem
         {

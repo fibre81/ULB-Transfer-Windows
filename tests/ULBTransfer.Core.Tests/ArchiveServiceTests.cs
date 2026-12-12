@@ -23,6 +23,8 @@ public class ArchiveServiceTests : IDisposable
     [InlineData("\\\\server\\share", true)]
     [InlineData("a/../../evil.sh", true)]
     [InlineData("a\\..\\evil.sh", true)]
+    [InlineData("docs/file.txt:Zone.Identifier", true)]
+    [InlineData("docs/CON.txt", true)]
     [InlineData("ok/file.txt", false)]
     [InlineData("file.txt", false)]
     public void IsZipSlipUnsafe_DetectsTraversal(string entry, bool expected) =>
@@ -74,5 +76,16 @@ public class ArchiveServiceTests : IDisposable
         var dest = Path.Combine(_dir, "out");
         await ArchiveService.ExtractSafelyAsync(zipPath, dest);
         Assert.Equal("bonjour", await File.ReadAllTextAsync(Path.Combine(dest, "docs", "hello.txt")));
+    }
+
+    [Fact]
+    public void ParseTarVerboseLines_FailClosedOnSpecialDevicesAndMalformedLines()
+    {
+        var tarOutput = "crw-r--r-- 0 root root 1, 3 Jan 01 00:00 dev/null\n" +
+                        "prw-r--r-- 0 root root 0 Jan 01 00:00 myfifo\n" +
+                        "malformed_short\n";
+        var entries = ArchiveService.ParseTarVerboseLines(tarOutput);
+        Assert.Equal(3, entries.Count);
+        Assert.All(entries, e => Assert.True(e.IsUnsafe));
     }
 }

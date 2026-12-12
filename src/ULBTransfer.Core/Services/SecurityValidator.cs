@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+
 namespace ULBTransfer.Core.Services;
 
 /// <summary>
@@ -8,6 +11,13 @@ namespace ULBTransfer.Core.Services;
 public static class SecurityValidator
 {
     private const string AllowedHostChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-:";
+
+    private static readonly HashSet<string> WindowsReservedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
 
     /// <summary>
     /// Validation stricte (whitelist) d'un nom d'hôte DNS, d'une IPv4 ou d'une IPv6 entre crochets.
@@ -47,6 +57,14 @@ public static class SecurityValidator
         {
             throw new ArgumentException($"Nom d'hôte invalide ou non sécurisé : « {host} »", nameof(host));
         }
+        if (inner.Contains(':'))
+        {
+            // ':' n'est autorisé que pour une adresse IPv6 valide (jamais pour "host:port").
+            if (!IPAddress.TryParse(inner, out var ip) || ip.AddressFamily != AddressFamily.InterNetworkV6)
+            {
+                throw new ArgumentException($"Nom d'hôte invalide ou non sécurisé : « {host} »", nameof(host));
+            }
+        }
         return inner;
     }
 
@@ -79,7 +97,7 @@ public static class SecurityValidator
                 throw new ArgumentException($"Nom d'utilisateur invalide : « {username} »", nameof(username));
             }
         }
-        const string forbidden = "\r\n\0?#/\\";
+        const string forbidden = "\r\n\0?#/\\\"'`;|&<>$%^ ";
         if (trimmed.Any(forbidden.Contains))
         {
             throw new ArgumentException($"Nom d'utilisateur invalide : « {username} »", nameof(username));
@@ -110,13 +128,22 @@ public static class SecurityValidator
     }
 
     /// <summary>
-    /// Bloque la traversée de chemin via des noms d'entrées malveillants (listings distants,
-    /// archives) : non vide, différent de "." / "..", sans / \\ \0 \r \n.
+    /// Bloque la traversée de chemin, les NTFS Alternate Data Streams (:) et les noms de
+    /// périphériques réservés Windows (CON, NUL, COM1…) via des noms d'entrées malveillants.
     /// </summary>
     public static bool IsSafeSingleEntryName(string name)
     {
         if (string.IsNullOrEmpty(name) || name == "." || name == "..") return false;
-        return !(name.Contains('/') || name.Contains('\\') || name.Contains('\0')
-                 || name.Contains('\r') || name.Contains('\n'));
+        foreach (var c in name)
+        {
+            if (c < 0x20 || c == 0x7F || c is '/' or '\\' or ':') return false;
+        }
+        // Rejette les noms de périphériques réservés Windows (y compris "CON.txt", "nul.exe").
+        var trimmed = name.TrimEnd(' ', '.');
+        if (trimmed.Length == 0) return false;
+        var dotIndex = trimmed.IndexOf('.');
+        var stem = dotIndex >= 0 ? trimmed[..dotIndex] : trimmed;
+        if (WindowsReservedNames.Contains(stem)) return false;
+        return true;
     }
 }

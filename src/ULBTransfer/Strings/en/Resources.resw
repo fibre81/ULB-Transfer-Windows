@@ -183,10 +183,13 @@
   <data name="Conflict.Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="Conflict.Apply" xml:space="preserve"><value>Apply</value></data>
 
-  <data name="HostKey.Warning" xml:space="preserve"><value>Unknown or changed host key for this server. Verify the fingerprint before approving.</value></data>
+  <data name="HostKey.Warning" xml:space="preserve"><value>First connection to this server: verify its host key fingerprint before approving.</value></data>
+  <data name="HostKey.MismatchWarning" xml:space="preserve"><value>SECURITY ALERT (POSSIBLE MITM): this server’s host key has CHANGED! Only proceed if the administrator intentionally rotated the key.</value></data>
   <data name="HostKey.Host" xml:space="preserve"><value>Server: {0}:{1}</value></data>
-  <data name="HostKey.Fingerprint" xml:space="preserve"><value>Fingerprint: {0}</value></data>
+  <data name="HostKey.PreviousFingerprint" xml:space="preserve"><value>Previous fingerprint: {0}</value></data>
+  <data name="HostKey.Fingerprint" xml:space="preserve"><value>New fingerprint: {0}</value></data>
   <data name="HostKey.Hint" xml:space="preserve"><value>Approving trusts this key for the server (known hosts). Denying cancels the connection.</value></data>
+  <data name="HostKey.MismatchHint" xml:space="preserve"><value>Deny by default unless this change was expected. Approving will replace the old key in known_hosts.</value></data>
   <data name="HostKey.Approve" xml:space="preserve"><value>Approve</value></data>
   <data name="HostKey.Deny" xml:space="preserve"><value>Deny</value></data>
 

@@ -62,9 +62,34 @@ public partial class AppViewModel
         var leftBackend = await ConnectionManager.EnsureBackendAsync(_syncLeft.Endpoint);
         var rightBackend = await ConnectionManager.EnsureBackendAsync(_syncRight.Endpoint);
         var rowByPath = SyncRows.ToDictionary(r => r.RelativePath);
-        var copiesLeftToRight = new List<FileItem>();
-        var copiesRightToLeft = new List<FileItem>();
+        var copiesLeftToRight = new Dictionary<string, List<FileItem>>(StringComparer.Ordinal);
+        var copiesRightToLeft = new Dictionary<string, List<FileItem>>(StringComparer.Ordinal);
         var deletions = new List<(IFileBackend Backend, FileItem Item)>();
+
+        static void AddToGroup(Dictionary<string, List<FileItem>> groups, string relDir, FileItem item)
+        {
+            if (!groups.TryGetValue(relDir, out var list))
+            {
+                list = new List<FileItem>();
+                groups[relDir] = list;
+            }
+            list.Add(item);
+        }
+
+        static string ResolveSubDir(PaneEndpoint endpoint, string rootPath, string relDir)
+        {
+            if (string.IsNullOrEmpty(relDir)) return rootPath;
+            var result = rootPath;
+            foreach (var part in relDir.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!SecurityValidator.IsSafeSingleEntryName(part))
+                    throw new ArgumentException($"Sous-dossier non sûr : {part}");
+                result = Paths.Combine(endpoint, result, part);
+            }
+            if (!Paths.IsRemote(endpoint) && !PathSafety.IsDescendantPath(result, rootPath))
+                throw new ArgumentException($"Sous-dossier hors de la cible : {relDir}");
+            return result;
+        }
 
         for (var i = 0; i < _syncPlan.Count; i++)
         {
@@ -73,10 +98,12 @@ public partial class AppViewModel
             switch (action.Kind)
             {
                 case SyncActionKind.CopyLeftToRight when action.LeftItem is not null:
-                    copiesLeftToRight.Add(action.LeftItem);
+                case SyncActionKind.UpdateLeftToRight when action.LeftItem is not null:
+                    AddToGroup(copiesLeftToRight, action.DestinationParentRelativeDir, action.LeftItem);
                     break;
                 case SyncActionKind.CopyRightToLeft when action.RightItem is not null:
-                    copiesRightToLeft.Add(action.RightItem);
+                case SyncActionKind.UpdateRightToLeft when action.RightItem is not null:
+                    AddToGroup(copiesRightToLeft, action.DestinationParentRelativeDir, action.RightItem);
                     break;
                 case SyncActionKind.DeleteOnRight when action.RightItem is not null:
                     deletions.Add((rightBackend, action.RightItem));
@@ -84,12 +111,18 @@ public partial class AppViewModel
             }
         }
 
-        if (copiesLeftToRight.Count > 0)
-            TransferManager.Enqueue(copiesLeftToRight, _syncLeft.Endpoint, _syncRight.Endpoint,
-                _syncRight.Path, move: false, Array.Empty<FileItem>(), ConflictResolution.OverwriteIfNewer);
-        if (copiesRightToLeft.Count > 0)
-            TransferManager.Enqueue(copiesRightToLeft, _syncRight.Endpoint, _syncLeft.Endpoint,
-                _syncLeft.Path, move: false, Array.Empty<FileItem>(), ConflictResolution.OverwriteIfNewer);
+        foreach (var (relDir, items) in copiesLeftToRight)
+        {
+            var destDir = ResolveSubDir(_syncRight.Endpoint, _syncRight.Path, relDir);
+            TransferManager.Enqueue(items, _syncLeft.Endpoint, _syncRight.Endpoint,
+                destDir, move: false, Array.Empty<FileItem>(), ConflictResolution.Overwrite);
+        }
+        foreach (var (relDir, items) in copiesRightToLeft)
+        {
+            var destDir = ResolveSubDir(_syncLeft.Endpoint, _syncLeft.Path, relDir);
+            TransferManager.Enqueue(items, _syncRight.Endpoint, _syncLeft.Endpoint,
+                destDir, move: false, Array.Empty<FileItem>(), ConflictResolution.Overwrite);
+        }
 
         var failures = 0;
         foreach (var (backend, item) in deletions)
@@ -202,14 +235,27 @@ public partial class AppViewModel
 
     private async Task<string> ReadTextForDiffAsync(FileItem item, PaneEndpoint endpoint)
     {
+        const int MaxDiffChars = 5_000_000;
         if (!Paths.IsRemote(endpoint))
-            return await File.ReadAllTextAsync(item.Path);
+            return await ReadTextCappedAsync(item.Path, MaxDiffChars);
+        if (!SecurityValidator.IsSafeSingleEntryName(item.Name))
+            throw new ArgumentException($"Nom de fichier non sûr : {item.Name}");
         var cacheDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"ulb-diff-{Guid.NewGuid():N}"));
-        var local = Path.Combine(cacheDir.FullName, item.Name);
-        var backend = await ConnectionManager.EnsureBackendAsync(endpoint);
-        await backend.DownloadFileAsync(item.Path, local, item.Size, resume: false, remoteModificationDate: null, ct: CancellationToken.None);
-        Quarantine.MarkOfTheWeb(local);
-        return await File.ReadAllTextAsync(local);
+        AclHelper.RestrictToCurrentUser(cacheDir.FullName, isDirectory: true);
+        try
+        {
+            var local = Path.Combine(cacheDir.FullName, item.Name);
+            if (!PathSafety.IsDescendantPath(local, cacheDir.FullName))
+                throw new ArgumentException($"Chemin non sûr : {item.Name}");
+            var backend = await ConnectionManager.EnsureBackendAsync(endpoint);
+            await backend.DownloadFileAsync(item.Path, local, item.Size, resume: false, remoteModificationDate: null, ct: CancellationToken.None);
+            Quarantine.MarkOfTheWeb(local);
+            return await ReadTextCappedAsync(local, MaxDiffChars);
+        }
+        finally
+        {
+            try { Directory.Delete(cacheDir.FullName, recursive: true); } catch { /* best effort */ }
+        }
     }
 
     // ---------- Checksums ----------
@@ -230,6 +276,7 @@ public partial class AppViewModel
 
     private async Task ComputeChecksumRowAsync(FileItem item, PaneEndpoint endpoint, ChecksumRow row)
     {
+        string? tempDirToClean = null;
         try
         {
             string localPath;
@@ -240,10 +287,16 @@ public partial class AppViewModel
             }
             else
             {
+                if (!SecurityValidator.IsSafeSingleEntryName(item.Name))
+                    throw new ArgumentException($"Nom de fichier non sûr : {item.Name}");
                 var backend = await ConnectionManager.EnsureBackendAsync(endpoint);
                 remoteChecksum = await backend.GetRemoteChecksumAsync(item.Path);
                 var cacheDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"ulb-sum-{Guid.NewGuid():N}"));
+                tempDirToClean = cacheDir.FullName;
+                AclHelper.RestrictToCurrentUser(cacheDir.FullName, isDirectory: true);
                 localPath = Path.Combine(cacheDir.FullName, item.Name);
+                if (!PathSafety.IsDescendantPath(localPath, cacheDir.FullName))
+                    throw new ArgumentException($"Chemin non sûr : {item.Name}");
                 await backend.DownloadFileAsync(item.Path, localPath, item.Size, resume: false, remoteModificationDate: null, ct: CancellationToken.None);
                 Quarantine.MarkOfTheWeb(localPath);
             }
@@ -268,6 +321,13 @@ public partial class AppViewModel
         catch (Exception error)
         {
             _dispatcher.TryEnqueue(() => row.MatchText = L.Fmt("Checksums.Error", error.Message));
+        }
+        finally
+        {
+            if (tempDirToClean is not null)
+            {
+                try { Directory.Delete(tempDirToClean, recursive: true); } catch { /* best effort */ }
+            }
         }
     }
 

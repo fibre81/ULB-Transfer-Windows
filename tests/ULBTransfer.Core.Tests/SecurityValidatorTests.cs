@@ -19,6 +19,7 @@ public class SecurityValidatorTests
     [InlineData("host\nmalicious")]
     [InlineData("evil.com#fragment")]
     [InlineData("evil.com?query=1")]
+    [InlineData("evil.com:8080")]
     [InlineData("")]
     [InlineData("a..b")]
     public void ValidateHost_RejectsDangerousHosts(string host)
@@ -32,6 +33,10 @@ public class SecurityValidatorTests
         Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("-admin"));
         Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user?x"));
         Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user\npass"));
+        Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user&calc"));
+        Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user|id"));
+        Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user\"quote"));
+        Assert.Throws<ArgumentException>(() => SecurityValidator.ValidateUsername("user name"));
         Assert.Equal("", SecurityValidator.ValidateUsername(""));
         Assert.Equal("choukri", SecurityValidator.ValidateUsername("choukri"));
     }
@@ -63,6 +68,10 @@ public class SecurityValidatorTests
     [InlineData("../secret", false)]
     [InlineData("sub/file.txt", false)]
     [InlineData("a\\b.txt", false)]
+    [InlineData("file.txt:Zone.Identifier", false)]
+    [InlineData("CON", false)]
+    [InlineData("nul.txt", false)]
+    [InlineData("COM1", false)]
     [InlineData("", false)]
     [InlineData("rapport final (2).pdf", true)]
     [InlineData("notes.txt", true)]

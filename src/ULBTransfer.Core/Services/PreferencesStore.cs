@@ -87,13 +87,19 @@ public static class PreferencesStore
 
     // MARK: - Helpers
 
+    private static volatile bool _appDataAclHardened;
+
     /// <summary>Crée %AppData%\ULB Transfer\ si besoin et restreint son ACL à l'utilisateur courant.</summary>
     internal static void EnsureAppDataDirectory()
     {
         if (!Directory.Exists(AppDataDirectory))
         {
             Directory.CreateDirectory(AppDataDirectory);
+        }
+        if (!_appDataAclHardened)
+        {
             AclHelper.RestrictToCurrentUser(AppDataDirectory, isDirectory: true);
+            _appDataAclHardened = true;
         }
     }
 
@@ -123,24 +129,36 @@ public static class PreferencesStore
     private static void SaveJson<T>(string path, T value)
     {
         EnsureAppDataDirectory();
-        File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions));
-        AclHelper.RestrictToCurrentUser(path, isDirectory: false);
+        var json = JsonSerializer.Serialize(value, JsonOptions);
+        var tempPath = path + ".tmp-" + Guid.NewGuid().ToString("N")[..8];
+        try
+        {
+            File.WriteAllText(tempPath, json);
+            AclHelper.RestrictToCurrentUser(tempPath, isDirectory: false);
+            File.Move(tempPath, path, overwrite: true);
+            AclHelper.RestrictToCurrentUser(path, isDirectory: false);
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
+        }
     }
 }
 
 /// <summary>
 /// Restreint l'ACL d'un fichier/répertoire à l'utilisateur courant :
-/// supprime l'héritage des règles et accorde le contrôle total au seul compte actuel
-/// (équivalent Windows des permissions 0700/0600 de macOS).
+/// supprime l'héritage ET les règles explicites existantes, puis accorde le contrôle total
+/// au seul SID de l'utilisateur courant (équivalent Windows des permissions 0700/0600 de macOS).
 /// </summary>
-internal static class AclHelper
+public static class AclHelper
 {
     public static void RestrictToCurrentUser(string path, bool isDirectory)
     {
         if (!OperatingSystem.IsWindows()) return;
         try
         {
-            var user = WindowsIdentity.GetCurrent().Name;
+            using var identity = WindowsIdentity.GetCurrent();
+            IdentityReference account = (IdentityReference?)identity.User ?? new NTAccount(identity.Name);
             if (isDirectory)
             {
                 // .NET 8 : extensions FileSystemAclExtensions sur DirectoryInfo (pas de statique
@@ -148,8 +166,12 @@ internal static class AclHelper
                 var dirInfo = new DirectoryInfo(path);
                 var security = dirInfo.GetAccessControl();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+                foreach (FileSystemAccessRule rule in security.GetAccessRules(includeExplicit: true, includeInherited: false, typeof(SecurityIdentifier)))
+                {
+                    security.RemoveAccessRuleSpecific(rule);
+                }
                 security.AddAccessRule(new FileSystemAccessRule(
-                    user,
+                    account,
                     FileSystemRights.FullControl,
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
                     PropagationFlags.None,
@@ -161,8 +183,12 @@ internal static class AclHelper
                 var fileInfo = new FileInfo(path);
                 var security = fileInfo.GetAccessControl();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+                foreach (FileSystemAccessRule rule in security.GetAccessRules(includeExplicit: true, includeInherited: false, typeof(SecurityIdentifier)))
+                {
+                    security.RemoveAccessRuleSpecific(rule);
+                }
                 security.AddAccessRule(new FileSystemAccessRule(
-                    user,
+                    account,
                     FileSystemRights.FullControl,
                     InheritanceFlags.None,
                     PropagationFlags.None,

@@ -108,15 +108,15 @@ public sealed class ActivityLogStore
     }
 
     /// <summary>
-    /// Redaction des secrets : commandes FTP PASS, en-têtes Authorization Basic/Bearer,
-    /// et credentials d'URL (scheme://user:pass@host) — mêmes regex que macOS.
+    /// Redaction des secrets : commandes FTP PASS (y compris avec espaces), en-têtes
+    /// Authorization / Proxy-Authorization (Basic/Bearer/Digest), et credentials d'URL.
     /// </summary>
     public static string RedactSecrets(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;
         var outText = text;
-        outText = Regex.Replace(outText, "(?i)(PASS\\s+)\\S+", "$1••••••");
-        outText = Regex.Replace(outText, "(?i)(Authorization:\\s*(?:Basic|Bearer)\\s+)\\S+", "$1••••••");
+        outText = Regex.Replace(outText, "(?i)(PASS\\s+)[^\\r\\n]+", "$1••••••");
+        outText = Regex.Replace(outText, "(?i)((?:Proxy-)?Authorization:\\s*(?:Basic|Bearer|Digest)\\s+)[^\\r\\n]+", "$1••••••");
         outText = Regex.Replace(outText, "(://[^/\\s:@]+:)[^@\\s]+(@)", "$1••••••$2");
         return outText;
     }

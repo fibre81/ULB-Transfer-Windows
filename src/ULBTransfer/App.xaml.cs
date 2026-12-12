@@ -90,7 +90,7 @@ public partial class App : Application
     {
         try
         {
-            var cutoff = DateTime.Now - TimeSpan.FromHours(1);
+            var cutoff = DateTime.UtcNow - TimeSpan.FromHours(1);
             foreach (var dir in Directory.GetDirectories(Path.GetTempPath(), "ulb-*"))
             {
                 try

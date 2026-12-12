@@ -81,6 +81,10 @@ public sealed class ConnectionManager
 
         IFileBackend backend = profile.Protocol switch
         {
+            // En mode SshKey, le secret saisi déchiffre la clé privée et ne doit jamais être
+            // envoyé comme mot de passe SSH sur le réseau.
+            TransferProtocol.Sftp when profile.AuthMethod == AuthMethod.SshKey
+                => new SftpBackend(profile, password: "", keyPassphrase: resolvedPassword) { HostKeyVerifier = HostKeyVerifier },
             TransferProtocol.Sftp => new SftpBackend(profile, resolvedPassword) { HostKeyVerifier = HostKeyVerifier },
             TransferProtocol.Ftp or TransferProtocol.FtpsExplicit or TransferProtocol.FtpsImplicit
                 => new FtpBackend(profile, resolvedPassword, certificatePassphrase),
@@ -135,6 +139,7 @@ public sealed class ConnectionManager
         {
             try { await backend.DisconnectAsync().ConfigureAwait(false); } catch { /* best effort */ }
         }
+        _sessionPasswords.TryRemove(connectionId, out _);
         lock (_profilesLock) _activeProfiles.RemoveAll(p => p.Id == connectionId);
     }
 
