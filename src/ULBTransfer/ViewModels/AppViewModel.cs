@@ -27,6 +27,9 @@ public partial class AppViewModel : ObservableObject
     /// <summary>Handle of the main window, used to initialize StoragePickers (unpackaged app).</summary>
     public IntPtr WindowHandle { get; set; }
 
+    /// <summary>WindowId required by Microsoft.Windows.Storage.Pickers (FileOpenPicker/FileSavePicker).</summary>
+    public Microsoft.UI.WindowId WindowId => Microsoft.UI.Win32Interop.GetWindowIdFromWindow(WindowHandle);
+
     [ObservableProperty] private PaneViewModel _leftPane;
     [ObservableProperty] private PaneViewModel _rightPane;
     [ObservableProperty] private PaneSide _activeSide = PaneSide.Left;
@@ -150,16 +153,16 @@ public partial class AppViewModel : ObservableObject
 
     // ---------- Sheets ----------
 
-    [RelayCommand] private void OpenConnectSheet() { ConnectEditingProfile = null; ActiveSheet = ActiveSheet.Connect; }
-    [RelayCommand] private void OpenPreferencesSheet() => ActiveSheet = ActiveSheet.Preferences;
-    [RelayCommand] private void OpenNewFolderSheet() { SheetSide = ActiveSide; ActiveSheet = ActiveSheet.NewFolder; }
+    [RelayCommand] private void OpenConnectSheet() { ConnectEditingProfile = null; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect; }
+    [RelayCommand] private void OpenPreferencesSheet() => ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Preferences;
+    [RelayCommand] private void OpenNewFolderSheet() { SheetSide = ActiveSide; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.NewFolder; }
     [RelayCommand] private void OpenRenameSheet(FileItem? item)
     {
         var target = item ?? ActiveTab.SelectedItems.FirstOrDefault();
         if (target is null) return;
         SheetSide = ActiveSide;
         RenameTarget = target;
-        ActiveSheet = ActiveSheet.Rename;
+        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Rename;
     }
     [RelayCommand] private void OpenDeleteSheet()
     {
@@ -167,16 +170,16 @@ public partial class AppViewModel : ObservableObject
         if (items.Count == 0) return;
         SheetSide = ActiveSide;
         DeleteTargets = items;
-        ActiveSheet = ActiveSheet.ConfirmDelete;
+        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.ConfirmDelete;
     }
-    [RelayCommand] private void OpenGoToPathSheet() { SheetSide = ActiveSide; ActiveSheet = ActiveSheet.GoToPath; }
+    [RelayCommand] private void OpenGoToPathSheet() { SheetSide = ActiveSide; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.GoToPath; }
     [RelayCommand] private void OpenMultiRenameSheet() => _ = OpenMultiRenameAsync();
     [RelayCommand] private void OpenFolderSyncSheet() => _ = OpenFolderSyncAsync();
-    [RelayCommand] private void OpenRecursiveSearchSheet() { _searchTab = ActiveTab; SearchResults.Clear(); SearchStatus = ""; ActiveSheet = ActiveSheet.RecursiveSearch; }
+    [RelayCommand] private void OpenRecursiveSearchSheet() { _searchTab = ActiveTab; SearchResults.Clear(); SearchStatus = ""; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.RecursiveSearch; }
     [RelayCommand] private void OpenChecksumsSheet() => _ = OpenChecksumsAsync();
     [RelayCommand] private void OpenDiffSheet() => _ = CompareSelectedLeftAndRightAsync();
     [RelayCommand] private void OpenGitPanelSheet() => _ = OpenGitPanelAsync();
-    [RelayCommand] private void OpenSmbMountSheet() => ActiveSheet = ActiveSheet.SmbMount;
+    [RelayCommand] private void OpenSmbMountSheet() => ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.SmbMount;
 
     partial void OnActiveSheetChanged(ActiveSheet? value)
     {
@@ -233,7 +236,7 @@ public partial class AppViewModel : ObservableObject
         catch (Exception error)
         {
             ConnectionError = error.Message;
-            ActivityLogStore.Shared.Log(LogLevel.Error, profile.Protocol.ShortLabel,
+            ActivityLogStore.Shared.Log(LogLevel.Error, profile.Protocol.ShortLabel(),
                 L.Fmt("Log.ConnectFailed", profile.Host, profile.Port, error.Message));
             throw;
         }
@@ -250,7 +253,7 @@ public partial class AppViewModel : ObservableObject
         _dispatcher.TryEnqueue(() =>
         {
             HostKeyChallenge = new HostKeyChallengeState { Challenge = challenge, Decision = tcs };
-            ActiveSheet = ActiveSheet.HostKeyChallenge;
+            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.HostKeyChallenge;
         });
         return tcs.Task;
     }
@@ -279,7 +282,7 @@ public partial class AppViewModel : ObservableObject
         {
             // No stored credential: open the connect sheet prefilled for this profile.
             ConnectEditingProfile = profile;
-            ActiveSheet = ActiveSheet.Connect;
+            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect;
             return;
         }
         try
@@ -292,7 +295,7 @@ public partial class AppViewModel : ObservableObject
         {
             ConnectEditingProfile = profile;
             ConnectionError = error.Message;
-            ActiveSheet = ActiveSheet.Connect;
+            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect;
         }
     }
 
@@ -402,7 +405,7 @@ public partial class AppViewModel : ObservableObject
                         Name = value,
                         Protocol = TransferProtocol.Sftp,
                         Host = value,
-                        Port = TransferProtocol.Sftp.DefaultPort,
+                        Port = TransferProtocol.Sftp.DefaultPort(),
                         Username = Environment.UserName,
                         AuthMethod = AuthMethod.SshKey,
                     };
@@ -500,7 +503,7 @@ public partial class AppViewModel : ObservableObject
                 try { await ConnectionManager.ConnectAsync(profile, password, savePasswordToKeychain: false); }
                 catch (Exception error)
                 {
-                    ActivityLogStore.Shared.Log(LogLevel.Warning, profile.Protocol.ShortLabel,
+                    ActivityLogStore.Shared.Log(LogLevel.Warning, profile.Protocol.ShortLabel(),
                         L.Fmt("Log.SilentReconnectFailed", profile.Host, error.Message));
                     continue;
                 }
@@ -617,7 +620,7 @@ public partial class AppViewModel : ObservableObject
                 SheetSide = side;
                 ArchiveTarget = item;
                 _ = LoadArchiveEntriesAsync(item);
-                ActiveSheet = ActiveSheet.ArchiveBrowser;
+                ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.ArchiveBrowser;
                 return;
             }
             try
@@ -787,7 +790,7 @@ public partial class AppViewModel : ObservableObject
 
     private Microsoft.Windows.Storage.Pickers.FileOpenPicker NewOpenPicker(IReadOnlyList<string> filterExtensions)
     {
-        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker();
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(WindowId);
         foreach (var ext in filterExtensions)
             picker.FileTypeFilter.Add(ext);
         return picker;
@@ -795,7 +798,7 @@ public partial class AppViewModel : ObservableObject
 
     private Microsoft.Windows.Storage.Pickers.FileSavePicker NewSavePicker(string suggestedName)
     {
-        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker();
+        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker(WindowId);
         picker.SuggestedFileName = suggestedName;
         picker.FileTypeChoices.Add(L.Get("Picker.JSON"), new List<string> { ".json" });
         return picker;

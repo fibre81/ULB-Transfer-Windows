@@ -44,7 +44,7 @@ public partial class ConnectSheetViewModel : ObservableObject
         }
         else
         {
-            PortText = TransferProtocol.Sftp.DefaultPort.ToString();
+            PortText = TransferProtocol.Sftp.DefaultPort().ToString();
         }
     }
 
@@ -64,7 +64,7 @@ public partial class ConnectSheetViewModel : ObservableObject
     partial void OnProtocolChanged(TransferProtocol value)
     {
         if (string.IsNullOrWhiteSpace(PortText) || PortText == "0")
-            PortText = value.DefaultPort.ToString();
+            PortText = value.DefaultPort().ToString();
         OnPropertyChanged(nameof(IsSftp));
         OnPropertyChanged(nameof(SupportsClientCertificate));
         OnPropertyChanged(nameof(SupportsInsecureTls));
@@ -77,7 +77,7 @@ public partial class ConnectSheetViewModel : ObservableObject
         try
         {
             var host = SecurityValidator.ValidateHost(Host.Trim());
-            var port = SecurityValidator.ValidatePort(int.TryParse(PortText, out var p) ? p : Protocol.DefaultPort);
+            var port = SecurityValidator.ValidatePort(int.TryParse(PortText, out var p) ? p : Protocol.DefaultPort());
             var username = AuthMethod == AuthMethod.Anonymous ? "anonymous" : SecurityValidator.ValidateUsername(Username.Trim());
             if (string.IsNullOrWhiteSpace(Name)) Name = $"{host}:{port}";
             return new ConnectionProfile

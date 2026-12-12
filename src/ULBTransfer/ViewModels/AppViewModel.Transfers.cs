@@ -44,7 +44,7 @@ public partial class AppViewModel
             if (batch.Conflicts.Count > 0)
             {
                 PendingBatch = batch;
-                ActiveSheet = ActiveSheet.ConflictResolution;
+                ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.ConflictResolution;
             }
             else
             {

@@ -63,7 +63,7 @@ public sealed partial class SidebarView : UserControl, INotifyPropertyChanged
         if (e.OriginalSource is FrameworkElement element && element.DataContext is ConnectionProfile profile)
         {
             App.ConnectEditingProfile = profile;
-            App.ActiveSheet = ActiveSheet.Connect;
+            App.ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect;
         }
     }
 
@@ -90,7 +90,7 @@ public sealed partial class SidebarView : UserControl, INotifyPropertyChanged
             menu.Items.Add(mi);
         }
         Add("Ctx.Connect", (_, _) => _ = App.OpenSavedConnectionCommand.ExecuteAsync(profile));
-        Add("Ctx.Edit", (_, _) => { App.ConnectEditingProfile = profile; App.ActiveSheet = ActiveSheet.Connect; });
+        Add("Ctx.Edit", (_, _) => { App.ConnectEditingProfile = profile; App.ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect; });
         Add("Ctx.Disconnect", (_, _) => _ = App.DisconnectCommand.ExecuteAsync(profile));
         Add("Ctx.OpenSshTerminal", (_, _) => App.OpenSshInTerminalCommand.Execute(profile));
         Add("Ctx.Delete", (_, _) => App.DeleteSavedConnectionCommand.Execute(profile));
