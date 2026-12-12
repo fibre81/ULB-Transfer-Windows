@@ -35,9 +35,6 @@
     <ProjectReference Include="..\ULBTransfer.Core\ULBTransfer.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Localizations (fr default, en) must be embedded as PRI resources -->
-    <PRIResource Include="Strings\**\*.resw" />
-  </ItemGroup>
+  <!-- Localizations: Strings/**/*.resw are embedded automatically as PRI resources by the SDK (EnableDefaultPriItems). -->
 
 </Project>
