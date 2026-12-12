@@ -268,7 +268,7 @@ public sealed class TransferManager
                 var cts = new CancellationTokenSource();
                 _activeRuns[next.Id] = (runId, cts);
                 var snapshot = next;
-                _ = Task.Run(() => ExecuteAsync(snapshot, runId, cts.Token));
+                _ = Task.Run(() => ExecuteAsync(snapshot, runId, cts));
             }
         }
     }
@@ -278,8 +278,9 @@ public sealed class TransferManager
 
     // ------------------------------------------------------------------ execution
 
-    private async Task ExecuteAsync(TransferTaskItem task, Guid runId, CancellationToken ct)
+    private async Task ExecuteAsync(TransferTaskItem task, Guid runId, CancellationTokenSource cts)
     {
+        var ct = cts.Token;
         try
         {
             IFileBackend sourceBackend;

@@ -169,7 +169,11 @@ public sealed class LocalFileBackend : IFileBackend
         string owner = "", group = "";
         try
         {
-            var security = File.GetAccessControl(f.FullName);
+            // .NET 8 : pas de File.GetAccessControl(string) statique — on passe par les
+            // extensions FileSystemAclExtensions sur FileInfo/DirectoryInfo (assembly inbox).
+            var security = isDir
+                ? (ObjectSecurity)new DirectoryInfo(f.FullName).GetAccessControl()
+                : new FileInfo(f.FullName).GetAccessControl();
             owner = security.GetOwner(typeof(NTAccount))?.Value ?? "";
             group = security.GetGroup(typeof(NTAccount))?.Value ?? "";
         }

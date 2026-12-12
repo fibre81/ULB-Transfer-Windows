@@ -72,10 +72,17 @@ public sealed class WebDavBackend : IFileBackend
         {
             // Accept any certificate ONLY when the request still targets the expected host:
             // a redirect to another host must not silently trust its certificate.
-            socks.SslOptions.ServerCertificateCustomValidationCallback = (sender, _, _, _) =>
-                sender is HttpRequestMessage message
-                && message.RequestUri != null
-                && string.Equals(message.RequestUri.Host, _profile.Host, StringComparison.OrdinalIgnoreCase);
+            // Sur SocketsHttpHandler, le callback se branche sur SslOptions.RemoteCertificateValidationCallback
+            // (SslClientAuthenticationOptions n'a pas ServerCertificateCustomValidationCallback) ; le sender
+            // est alors le HttpRequestMessage, ce qui permet de n'accepter un certificat invalide que si la
+            // requête vise toujours l'hôte attendu.
+            socks.SslOptions.RemoteCertificateValidationCallback = (sender, _, _, errors) =>
+            {
+                if (errors == SslPolicyErrors.None) return true;
+                return sender is HttpRequestMessage message
+                    && message.RequestUri != null
+                    && string.Equals(message.RequestUri.Host, _profile.Host, StringComparison.OrdinalIgnoreCase);
+            };
         }
         if (!string.IsNullOrWhiteSpace(_profile.ClientCertificatePath))
         {

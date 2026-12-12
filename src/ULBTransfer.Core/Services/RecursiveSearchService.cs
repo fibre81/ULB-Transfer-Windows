@@ -62,7 +62,7 @@ public static class RecursiveSearchService
         async Task WalkAsync(string dir, int depth)
         {
             if (ct.IsCancellationRequested || depth > criteria.MaxDepth || found >= criteria.MaxResults) return;
-            List<FileItem> items;
+            IReadOnlyList<FileItem> items;
             try
             {
                 items = await backend.ListDirectoryAsync(dir, ct).ConfigureAwait(false);

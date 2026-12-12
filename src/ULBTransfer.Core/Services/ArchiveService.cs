@@ -200,7 +200,7 @@ public static class ArchiveService
     {
         var before = File.Exists(archivePath)
             ? (Size: new FileInfo(archivePath).Length, Mtime: File.GetLastWriteTimeUtc(archivePath))
-            : ((long, DateTime)?)null;
+            : ((long Size, DateTime Mtime)?)null;
 
         var entries = await ListEntriesAsync(archivePath, ct).ConfigureAwait(false);
         var bad = entries.FirstOrDefault(e => e.IsUnsafe);

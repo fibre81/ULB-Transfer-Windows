@@ -143,7 +143,10 @@ internal static class AclHelper
             var user = WindowsIdentity.GetCurrent().Name;
             if (isDirectory)
             {
-                var security = Directory.GetAccessControl(path);
+                // .NET 8 : extensions FileSystemAclExtensions sur DirectoryInfo (pas de statique
+                // Directory.GetAccessControl(string) dans le BCL net8.0).
+                var dirInfo = new DirectoryInfo(path);
+                var security = dirInfo.GetAccessControl();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
                 security.AddAccessRule(new FileSystemAccessRule(
                     user,
@@ -151,11 +154,12 @@ internal static class AclHelper
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
                     PropagationFlags.None,
                     AccessControlType.Allow));
-                Directory.SetAccessControl(path, security);
+                dirInfo.SetAccessControl(security);
             }
             else
             {
-                var security = File.GetAccessControl(path);
+                var fileInfo = new FileInfo(path);
+                var security = fileInfo.GetAccessControl();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
                 security.AddAccessRule(new FileSystemAccessRule(
                     user,
@@ -163,7 +167,7 @@ internal static class AclHelper
                     InheritanceFlags.None,
                     PropagationFlags.None,
                     AccessControlType.Allow));
-                File.SetAccessControl(path, security);
+                fileInfo.SetAccessControl(security);
             }
         }
         catch (IOException)

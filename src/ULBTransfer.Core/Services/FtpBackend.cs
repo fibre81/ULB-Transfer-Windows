@@ -4,7 +4,6 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 using FluentFTP;
 using FluentFTP.Exceptions;
-using FluentFTP.Proxy;
 
 namespace ULBTransfer.Core.Services;
 
@@ -53,7 +52,8 @@ public sealed class FtpBackend : IFileBackend
 
         bool encrypted = _profile.Protocol is TransferProtocol.FtpsExplicit or TransferProtocol.FtpsImplicit;
 
-        var client = new FtpClient(_profile.Host, _profile.Port, username, password)
+        // FluentFTP 49 : ctor (host, user, pass, port, config = null, logger = null).
+        var client = new FtpClient(_profile.Host, username, password, _profile.Port)
         {
             Config =
             {
@@ -89,23 +89,17 @@ public sealed class FtpBackend : IFileBackend
         var prefs = AppPreferences.Load();
         if (prefs.ProxyEnabled && !string.IsNullOrWhiteSpace(prefs.ProxyHost))
         {
-            SecurityValidator.ValidateHost(prefs.ProxyHost);
-            SecurityValidator.ValidatePort(prefs.ProxyPort);
-            client.Proxy = new FtpProxyProfile
-            {
-                ProxyType = string.Equals(prefs.ProxyType, "socks5", StringComparison.OrdinalIgnoreCase)
-                    ? FtpProxyType.Socks5
-                    : FtpProxyType.Http11,
-                Host = prefs.ProxyHost,
-                Port = prefs.ProxyPort,
-            };
+            // FluentFTP 49 n'offre aucun point d'attache public pour un proxy sur FtpClient
+            // (ni client.Proxy, ni membre FtpConfig, ni FtpProxyType) : connexion directe + warning.
+            ActivityLogStore.Instance.Log(LogLevel.Warning, "FTP",
+                $"Proxy {prefs.ProxyType}://{prefs.ProxyHost}:{prefs.ProxyPort} non supporté par FluentFTP 49 — connexion directe.");
         }
 
         if (prefs.BandwidthLimitKBps > 0)
         {
-            // FluentFTP rate limits are expressed in bytes per second.
-            client.DownloadRate = prefs.BandwidthLimitKBps * 1000;
-            client.UploadRate = prefs.BandwidthLimitKBps * 1000;
+            // FluentFTP 49 : limites exprimées en Ko/s (uint) sur FtpConfig, 0 = illimité.
+            client.Config.DownloadRateLimit = (uint)prefs.BandwidthLimitKBps;
+            client.Config.UploadRateLimit = (uint)prefs.BandwidthLimitKBps;
         }
 
         try
@@ -190,7 +184,8 @@ public sealed class FtpBackend : IFileBackend
 
             bool isDir = it.Type == FtpObjectType.Directory;
             bool isLink = it.Type == FtpObjectType.Link;
-            int? posix = it.UnixMode >= 0 ? it.UnixMode & 0x1FF : null;
+            // FluentFTP 49 : FtpListItem expose Chmod (int), pas UnixMode.
+            int? posix = it.Chmod >= 0 ? it.Chmod & 0x1FF : null;
 
             result.Add(new FileItem
             {
@@ -203,8 +198,8 @@ public sealed class FtpBackend : IFileBackend
                 ModificationDate = it.Modified == default ? null : it.Modified,
                 PermissionsString = posix.HasValue ? SftpBackend.PosixModeToString(posix.Value) : "",
                 PosixPermissions = posix,
-                Owner = it.UnixOwner ?? "",
-                Group = it.UnixGroup ?? "",
+                Owner = it.RawOwner ?? "",
+                Group = it.RawGroup ?? "",
                 IsHidden = it.Name.StartsWith('.'),
             });
         }
@@ -304,20 +299,24 @@ public sealed class FtpBackend : IFileBackend
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
         var existsMode = resume ? FtpLocalExists.Resume : FtpLocalExists.Overwrite;
-        IProgress<FtpProgress>? ftpProgress = progress == null
+        // FtpProgress n'a pas de taille totale en v49 : on utilise la taille attendue
+        // (ou le volume déjà transféré si elle est inconnue).
+        Action<FtpProgress>? ftpProgress = progress == null
             ? null
-            : new Progress<FtpProgress>(p => progress.Report(new TransferProgress(p.TransferredBytes, p.Size)));
+            : p => progress.Report(new TransferProgress(p.TransferredBytes, expectedSize > 0 ? expectedSize : p.TransferredBytes));
 
-        bool ok;
+        FtpStatus status;
         try
         {
-            ok = await Client.DownloadFileAsync(localPath, norm, existsMode, FtpVerify.None, ftpProgress, ct).ConfigureAwait(false);
+            // FluentFTP 49 : FtpClient (sync) n'a pas de DownloadFileAsync — on wrappe le
+            // DownloadFile synchrone (retourne FtpStatus) dans Task.Run.
+            status = await Task.Run(() => Client.DownloadFile(localPath, norm, existsMode, FtpVerify.None, ftpProgress), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not BackendException)
         {
             throw Translate(ex, norm);
         }
-        if (!ok)
+        if (status != FtpStatus.Success)
             throw BackendException.TransferFailed("Téléchargement FTP échoué : " + norm);
 
         if (remoteModificationDate.HasValue)
@@ -330,20 +329,23 @@ public sealed class FtpBackend : IFileBackend
     {
         var norm = RemotePathHelper.Normalize(remotePath);
         var existsMode = resume ? FtpRemoteExists.Resume : FtpRemoteExists.Overwrite;
-        IProgress<FtpProgress>? ftpProgress = progress == null
+        var localSize = new FileInfo(localPath).Length;
+        // FtpProgress n'a pas de taille totale en v49 : la taille locale fait foi.
+        Action<FtpProgress>? ftpProgress = progress == null
             ? null
-            : new Progress<FtpProgress>(p => progress.Report(new TransferProgress(p.TransferredBytes, p.Size)));
+            : p => progress.Report(new TransferProgress(p.TransferredBytes, localSize));
 
-        bool ok;
+        FtpStatus status;
         try
         {
-            ok = await Client.UploadFileAsync(localPath, norm, existsMode, false, FtpVerify.None, ftpProgress, ct).ConfigureAwait(false);
+            // FluentFTP 49 : pas d'UploadFileAsync sur FtpClient (sync) — version sync dans Task.Run.
+            status = await Task.Run(() => Client.UploadFile(localPath, norm, existsMode, false, FtpVerify.None, ftpProgress), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not BackendException)
         {
             throw Translate(ex, norm);
         }
-        if (!ok)
+        if (status != FtpStatus.Success)
             throw BackendException.TransferFailed("Envoi FTP échoué : " + norm);
 
         if (sourceModificationDate.HasValue)

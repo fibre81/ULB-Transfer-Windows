@@ -80,9 +80,13 @@ public sealed class SftpBackend : IFileBackend
         {
             SecurityValidator.ValidateHost(prefs.ProxyHost);
             SecurityValidator.ValidatePort(prefs.ProxyPort);
-            connectionInfo.Proxy = string.Equals(prefs.ProxyType, "socks5", StringComparison.OrdinalIgnoreCase)
-                ? new Socks5Proxy(prefs.ProxyHost, prefs.ProxyPort)
-                : (IProxyClient)new HttpProxy(prefs.ProxyHost, prefs.ProxyPort);
+            // SSH.NET 2024 : le proxy se règle via ConnectionInfo.ProxyType/ProxyHost/ProxyPort
+            // (il n'existe pas de propriété Proxy ni de IProxyClient dans cette version).
+            connectionInfo.ProxyType = string.Equals(prefs.ProxyType, "socks5", StringComparison.OrdinalIgnoreCase)
+                ? ProxyTypes.Socks5
+                : ProxyTypes.Http;
+            connectionInfo.ProxyHost = prefs.ProxyHost;
+            connectionInfo.ProxyPort = prefs.ProxyPort;
         }
 
         _hostKeyRefused = false;
@@ -130,7 +134,8 @@ public sealed class SftpBackend : IFileBackend
     {
         try
         {
-            var decision = HostKeyStore.Verify(e.Host, e.Port, e.HostKey, e.HostKeyName);
+            // HostKeyEventArgs n'expose pas Host/Port en SSH.NET 2024 : on prend le profil.
+            var decision = HostKeyStore.Verify(_profile.Host, _profile.Port, e.HostKey, e.HostKeyName);
             if (decision == HostKeyDecision.Trusted)
             {
                 e.CanTrust = true;
@@ -139,8 +144,8 @@ public sealed class SftpBackend : IFileBackend
 
             var challenge = new HostKeyChallenge
             {
-                Host = e.Host,
-                Port = e.Port,
+                Host = _profile.Host,
+                Port = _profile.Port,
                 FingerprintSha256 = HostKeyStore.FingerprintSha256(e.HostKey),
                 KeyType = e.HostKeyName,
                 HostKey = e.HostKey,
@@ -225,20 +230,38 @@ public sealed class SftpBackend : IFileBackend
             if (!SecurityValidator.IsSafeSingleEntryName(f.Name)) continue;
 
             var attrs = f.Attributes;
-            int? posix = null;
-            string permString = "";
-            try
-            {
-                short mode = (short)attrs.Permissions;
-                posix = mode & 0x1FF;
-                permString = PosixModeToString(mode);
-            }
-            catch { /* permissions not always reported */ }
+            // SSH.NET 2024 : SftpFileAttributes.Permissions est internal ; on reconstruit le
+            // mode POSIX depuis les 9 bits publics (Owner/Group/Others x Read/Write/Execute).
+            int mode = 0;
+            if (attrs.OwnerCanRead) mode |= 0x100;
+            if (attrs.OwnerCanWrite) mode |= 0x80;
+            if (attrs.OwnerCanExecute) mode |= 0x40;
+            if (attrs.GroupCanRead) mode |= 0x20;
+            if (attrs.GroupCanWrite) mode |= 0x10;
+            if (attrs.GroupCanExecute) mode |= 0x08;
+            if (attrs.OthersCanRead) mode |= 0x04;
+            if (attrs.OthersCanWrite) mode |= 0x02;
+            if (attrs.OthersCanExecute) mode |= 0x01;
+            int? posix = mode & 0x1FF;
+            string permString = PosixModeToString(mode);
 
             string? linkTarget = null;
             if (f.IsSymbolicLink)
             {
-                try { linkTarget = Sftp.ReadLink(f.FullName)?.FullName; } catch { /* best effort */ }
+                // SSH.NET 2024 n'a pas SftpClient.ReadLink : on résout la cible via le canal
+                // exec (readlink), comme pour les sommes de contrôle. Échec => null.
+                try
+                {
+                    linkTarget = await Task.Run(() =>
+                    {
+                        using var cmd = Ssh.RunCommand("readlink " + PosixQuote(f.FullName));
+                        cmd.Execute();
+                        return cmd.ExitStatus == 0 && !string.IsNullOrWhiteSpace(cmd.Result)
+                            ? cmd.Result.Trim()
+                            : null;
+                    }, ct).ConfigureAwait(false);
+                }
+                catch { /* best effort */ }
             }
 
             result.Add(new FileItem

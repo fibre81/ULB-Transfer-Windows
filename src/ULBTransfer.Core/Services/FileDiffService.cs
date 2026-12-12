@@ -50,13 +50,13 @@ public static class FileDiffService
 
         var lines = new List<DiffLine>(prefix + leftMid.Length + rightMid.Length + suffix);
         int li = 0, ri = 0;
-        int added = 0, removed = 0;
+        int added = 0, removedCount = 0;
 
         void Emit(DiffLineKind kind, string text, int? l, int? r)
         {
             lines.Add(new DiffLine(kind, l, r, text));
             if (kind == DiffLineKind.Added) added++;
-            else if (kind == DiffLineKind.Removed) removed++;
+            else if (kind == DiffLineKind.Removed) removedCount++;
         }
 
         for (int i = 0; i < prefix; i++)
@@ -101,7 +101,7 @@ public static class FileDiffService
             Emit(DiffLineKind.Context, leftLines[lIdx], lIdx + 1, rIdx + 1);
         }
 
-        return new FileDiffResult(leftTitle, rightTitle, lines, added, removed);
+        return new FileDiffResult(leftTitle, rightTitle, lines, added, removedCount);
     }
 
     private static string[] SplitLines(string text) =>
