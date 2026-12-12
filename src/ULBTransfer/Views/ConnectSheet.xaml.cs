@@ -79,8 +79,7 @@ public sealed partial class ConnectSheet : UserControl
     private async Task<string?> PickFileAsync(IReadOnlyList<string> extensions)
     {
         var picker = new FileOpenPicker();
-        if (VM.WindowHandle != IntPtr.Zero)
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, VM.WindowHandle);
+        // Microsoft.Windows.Storage.Pickers (new API) needs no InitializeWithWindow in WinUI 3 / WASDK 1.8
         foreach (var ext in extensions)
             picker.FileTypeFilter.Add(ext == "" ? "*" : ext);
         var file = await picker.PickSingleFileAsync();

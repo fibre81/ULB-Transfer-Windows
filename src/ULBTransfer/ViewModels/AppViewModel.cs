@@ -4,7 +4,6 @@ using System.Xml.Linq;
 using Microsoft.UI.Dispatching;
 using Microsoft.Windows.Storage.Pickers;
 using Windows.Storage;
-using Windows.Storage.Pickers;
 
 namespace ULBTransfer.ViewModels;
 
@@ -786,23 +785,19 @@ public partial class AppViewModel : ObservableObject
 
     // ---------- Import / export ----------
 
-    private StoragePicker NewFilePicker(bool save, string suggestedName, IReadOnlyList<string> filterExtensions)
+    private Microsoft.Windows.Storage.Pickers.FileOpenPicker NewOpenPicker(IReadOnlyList<string> filterExtensions)
     {
-        var picker = new StoragePicker();
-        if (WindowHandle != IntPtr.Zero)
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, WindowHandle);
-        if (save)
-        {
-            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
-            picker.SuggestedFileName = suggestedName;
-            picker.FileTypeChoices.Add(L.Get("Picker.JSON"), new List<string> { ".json" });
-        }
-        else
-        {
-            picker.SuggestedStartLocation = PickerLocationId.DocumentsLibrary;
-            foreach (var ext in filterExtensions)
-                picker.FileTypeChoices.Add(ext.ToUpperInvariant().TrimStart('.'), new List<string> { ext });
-        }
+        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker();
+        foreach (var ext in filterExtensions)
+            picker.FileTypeFilter.Add(ext);
+        return picker;
+    }
+
+    private Microsoft.Windows.Storage.Pickers.FileSavePicker NewSavePicker(string suggestedName)
+    {
+        var picker = new Microsoft.Windows.Storage.Pickers.FileSavePicker();
+        picker.SuggestedFileName = suggestedName;
+        picker.FileTypeChoices.Add(L.Get("Picker.JSON"), new List<string> { ".json" });
         return picker;
     }
 
@@ -811,10 +806,10 @@ public partial class AppViewModel : ObservableObject
     {
         try
         {
-            var picker = NewFilePicker(save: false, "", [".xml"]);
+            var picker = NewOpenPicker([".xml"]);
             var file = await picker.PickSingleFileAsync();
             if (file is null) return;
-            await using var stream = await file.OpenStreamForReadAsync();
+            await using var stream = File.OpenRead(file.Path);
             var profiles = ParseFileZillaXml(stream);
             var added = 0;
             foreach (var profile in profiles)
@@ -871,7 +866,7 @@ public partial class AppViewModel : ObservableObject
     {
         try
         {
-            var picker = NewFilePicker(save: true, "ulb-favorites.json", Array.Empty<string>());
+            var picker = NewSavePicker("ulb-favorites.json");
             var file = await picker.PickSaveFileAsync();
             if (file is null) return;
             var json = JsonSerializer.Serialize(new FavoritesSnapshot
@@ -890,7 +885,7 @@ public partial class AppViewModel : ObservableObject
     {
         try
         {
-            var picker = NewFilePicker(save: false, "", [".json"]);
+            var picker = NewOpenPicker([".json"]);
             var file = await picker.PickSingleFileAsync();
             if (file is null) return;
             var snapshot = JsonSerializer.Deserialize<FavoritesSnapshot>(await File.ReadAllTextAsync(file.Path));
