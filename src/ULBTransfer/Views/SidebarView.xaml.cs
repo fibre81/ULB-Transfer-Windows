@@ -42,7 +42,7 @@ public sealed partial class SidebarView : UserControl, INotifyPropertyChanged
         BtnAddFavorite.Content = L.Get("Sidebar.AddCurrentFolder");
         BtnExportFav.Content = L.Get("Sidebar.Export");
         BtnImportFav.Content = L.Get("Sidebar.Import");
-        BtnRefreshVolumes.ToolTip = new ToolTip { Content = L.Get("Sidebar.RefreshVolumes") };
+        ToolTipService.SetToolTip(BtnRefreshVolumes, new ToolTip { Content = L.Get("Sidebar.RefreshVolumes") });
     }
 
     private void OnConnectClick(object sender, RoutedEventArgs e) => App.OpenConnectSheetCommand.Execute(null);

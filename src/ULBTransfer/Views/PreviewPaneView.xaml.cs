@@ -24,7 +24,7 @@ public sealed partial class PreviewPaneView : UserControl, INotifyPropertyChange
     {
         InitializeComponent();
         EmptyHint.Text = L.Get("Preview.Empty");
-        BtnClosePreview.ToolTip = new ToolTip { Content = L.Get("Preview.Close") };
+        ToolTipService.SetToolTip(BtnClosePreview, new ToolTip { Content = L.Get("Preview.Close") });
     }
 
     public void SetApp(AppViewModel app) => App = app;

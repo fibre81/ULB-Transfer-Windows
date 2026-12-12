@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Reflection;
 using ULBTransfer.ViewModels;
 
 namespace ULBTransfer.Views;
@@ -15,7 +16,6 @@ public sealed partial class MainWindow : Window
     {
         VM = viewModel;
         InitializeComponent();
-        DataContext = VM;
 
         Title = L.Get("App.Title");
         Localize();
@@ -203,19 +203,19 @@ public sealed partial class MainWindow : Window
 
     private void OnViewModeClick(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem item)
+        if (sender is ToggleMenuFlyoutItem item)
             VM.ActiveTab.ViewMode = item.Tag as string == "grid" ? PaneViewMode.Grid : PaneViewMode.List;
     }
 
     private void OnToggleHiddenClick(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem item)
+        if (sender is ToggleMenuFlyoutItem item)
             VM.ActiveTab.ShowHiddenFiles = item.IsChecked;
     }
 
     private void OnSyncBrowsingClick(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem item)
+        if (sender is ToggleMenuFlyoutItem item)
             VM.SyncBrowsingEnabled = item.IsChecked;
     }
 

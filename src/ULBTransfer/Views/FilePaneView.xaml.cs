@@ -114,12 +114,12 @@ public sealed partial class FilePaneView : UserControl
 
     private void Localize()
     {
-        BtnBack.ToolTip = ToolTip(L.Get("Pane.Back"));
-        BtnForward.ToolTip = ToolTip(L.Get("Pane.Forward"));
-        BtnUp.ToolTip = ToolTip(L.Get("Pane.Up"));
-        BtnReload.ToolTip = ToolTip(L.Get("Pane.Reload"));
-        BtnSortAsc.ToolTip = ToolTip(L.Get("Pane.SortDirection"));
-        BtnViewMode.ToolTip = ToolTip(L.Get("Pane.ToggleView"));
+        ToolTipService.SetToolTip(BtnBack, ToolTip(L.Get("Pane.Back")));
+        ToolTipService.SetToolTip(BtnForward, ToolTip(L.Get("Pane.Forward")));
+        ToolTipService.SetToolTip(BtnUp, ToolTip(L.Get("Pane.Up")));
+        ToolTipService.SetToolTip(BtnReload, ToolTip(L.Get("Pane.Reload")));
+        ToolTipService.SetToolTip(BtnSortAsc, ToolTip(L.Get("Pane.SortDirection")));
+        ToolTipService.SetToolTip(BtnViewMode, ToolTip(L.Get("Pane.ToggleView")));
         FilterBox.PlaceholderText = L.Get("Pane.Filter");
     }
 
@@ -190,7 +190,7 @@ public sealed partial class FilePaneView : UserControl
         _applyingSelection = true;
         try
         {
-            var view = _tab.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
+            ItemsControl view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
             view.SelectedItems.Clear();
             foreach (var item in _tab.SelectedItems)
                 view.SelectedItems.Add(item);
@@ -250,7 +250,7 @@ public sealed partial class FilePaneView : UserControl
         if (e.OriginalSource is FrameworkElement element && element.DataContext is FileItem item)
         {
             _rightTappedItem = item;
-            var view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
+            ItemsControl view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
             if (!view.SelectedItems.Contains(item))
             {
                 view.SelectedItems.Clear();
