@@ -194,9 +194,9 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ToastItem">
                     <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{x:Bind Kind, Converter={StaticResource ToastBrush}}"
+                            BorderBrush="{Binding Kind, Converter={StaticResource ToastBrush}}"
                             BorderThickness="2" CornerRadius="6" Padding="10,8">
-                        <TextBlock Text="{x:Bind Message}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
