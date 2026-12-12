@@ -1,6 +1,6 @@
 # ULB Transfer — Windows
 
-Version Windows de l'app macOS **ULB Transfer** (`/Users/choukrimazid/Dev/FTP-ULB`, repo `fibre81/ulb-transfer`) :
+Version Windows de l'app macOS **ULB Transfer** (`/Users/choukrimazid/Dev/ULB-Transfer-macOS`, repo `fibre81/ULB-Transfer-macOS`) :
 client **SFTP / FTP / FTPS / WebDAV(S)** en **double panneau**, avec la même sécurité que la version macOS.
 
 Stack : **WinUI 3** (`net10.0-windows10.0.19041`), **Windows App SDK 1.8** self-contained, unpackaged (`WindowsPackageType=None`),
