@@ -105,7 +105,7 @@
             <MenuBarItem x:Name="MenuHelp">
                 <MenuFlyoutItem x:Name="MiPreferences" Command="{x:Bind VM.OpenPreferencesSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="Comma" Modifiers="Control" />
+                        <KeyboardAccelerator Key="188" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem x:Name="MiAbout" Click="OnAboutClick" />
