@@ -71,22 +71,30 @@ public sealed class SftpBackend : IFileBackend
         }
 
         var prefs = AppPreferences.Load();
-        var connectionInfo = new ConnectionInfo(_profile.Host, _profile.Port, _profile.Username, authMethods.ToArray())
-        {
-            Timeout = TimeSpan.FromSeconds(15),
-        };
-
+        // SSH.NET 2024 : les propriétés ProxyType/ProxyHost/ProxyPort de ConnectionInfo sont read-only ;
+        // le proxy se passe UNIQUEMENT via le constructeur surchargé.
+        ConnectionInfo connectionInfo;
         if (prefs.ProxyEnabled && !string.IsNullOrWhiteSpace(prefs.ProxyHost))
         {
             SecurityValidator.ValidateHost(prefs.ProxyHost);
             SecurityValidator.ValidatePort(prefs.ProxyPort);
-            // SSH.NET 2024 : le proxy se règle via ConnectionInfo.ProxyType/ProxyHost/ProxyPort
-            // (il n'existe pas de propriété Proxy ni de IProxyClient dans cette version).
-            connectionInfo.ProxyType = string.Equals(prefs.ProxyType, "socks5", StringComparison.OrdinalIgnoreCase)
+            var proxyType = string.Equals(prefs.ProxyType, "socks5", StringComparison.OrdinalIgnoreCase)
                 ? ProxyTypes.Socks5
                 : ProxyTypes.Http;
-            connectionInfo.ProxyHost = prefs.ProxyHost;
-            connectionInfo.ProxyPort = prefs.ProxyPort;
+            connectionInfo = new ConnectionInfo(
+                _profile.Host, _profile.Port, _profile.Username,
+                proxyType, prefs.ProxyHost, prefs.ProxyPort, proxyUsername: null, proxyPassword: null,
+                authMethods.ToArray())
+            {
+                Timeout = TimeSpan.FromSeconds(15),
+            };
+        }
+        else
+        {
+            connectionInfo = new ConnectionInfo(_profile.Host, _profile.Port, _profile.Username, authMethods.ToArray())
+            {
+                Timeout = TimeSpan.FromSeconds(15),
+            };
         }
 
         _hostKeyRefused = false;
