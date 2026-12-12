@@ -62,11 +62,11 @@ public static class ArchiveService
             bool isSymlink = (mode & 0xF000) == 0xA000;
             bool isDir = name.EndsWith('/') || (mode & 0xF000) == 0x4000;
             bool unsafePath = IsZipSlipUnsafe(name);
-            bool unsafe = unsafePath || isSymlink;
+            bool isUnsafe = unsafePath || isSymlink;
             string? reason = isSymlink
                 ? "Lien symbolique bloqué (anti-ZipSlip)"
                 : unsafePath ? "Chemin dangereux (.. ou absolu)" : null;
-            entries.Add(new ArchiveEntry(name, isDir, isSymlink, unsafe, reason));
+            entries.Add(new ArchiveEntry(name, isDir, isSymlink, isUnsafe, reason));
         }
         return entries;
     }
@@ -100,11 +100,11 @@ public static class ArchiveService
             bool isSym = mode.StartsWith('l') || mode.StartsWith('h');
             bool isDir = mode.StartsWith('d') || entryPath.EndsWith('/');
             bool unsafePath = IsZipSlipUnsafe(entryPath);
-            bool unsafe = unsafePath || isSym;
+            bool isUnsafe = unsafePath || isSym;
             string? reason = isSym
                 ? "Lien symbolique/physique bloqué (anti-ZipSlip)"
                 : unsafePath ? "Chemin dangereux (.. ou absolu)" : null;
-            entries.Add(new ArchiveEntry(entryPath, isDir, isSym, unsafe, reason));
+            entries.Add(new ArchiveEntry(entryPath, isDir, isSym, isUnsafe, reason));
         }
         return entries;
     }

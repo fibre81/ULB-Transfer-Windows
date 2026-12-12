@@ -230,7 +230,7 @@ public sealed class SftpBackend : IFileBackend
             try
             {
                 short mode = (short)attrs.Permissions;
-                posix = mode & 0o777;
+                posix = mode & 0x1FF;
                 permString = PosixModeToString(mode);
             }
             catch { /* permissions not always reported */ }
@@ -332,7 +332,7 @@ public sealed class SftpBackend : IFileBackend
         var norm = RemotePathHelper.Normalize(path);
         try
         {
-            await Task.Run(() => Sftp.ChangePermissions(norm, (short)(posixMode & 0o7777)), ct).ConfigureAwait(false);
+            await Task.Run(() => Sftp.ChangePermissions(norm, (short)(posixMode & 0xFFF)), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not BackendException)
         {
@@ -540,15 +540,15 @@ public sealed class SftpBackend : IFileBackend
     internal static string PosixModeToString(int mode)
     {
         var chars = new char[9];
-        chars[0] = (mode & 0o400) != 0 ? 'r' : '-';
-        chars[1] = (mode & 0o200) != 0 ? 'w' : '-';
-        chars[2] = (mode & 0o100) != 0 ? 'x' : '-';
-        chars[3] = (mode & 0o040) != 0 ? 'r' : '-';
-        chars[4] = (mode & 0o020) != 0 ? 'w' : '-';
-        chars[5] = (mode & 0o010) != 0 ? 'x' : '-';
-        chars[6] = (mode & 0o004) != 0 ? 'r' : '-';
-        chars[7] = (mode & 0o002) != 0 ? 'w' : '-';
-        chars[8] = (mode & 0o001) != 0 ? 'x' : '-';
+        chars[0] = (mode & 0x100) != 0 ? 'r' : '-';
+        chars[1] = (mode & 0x80) != 0 ? 'w' : '-';
+        chars[2] = (mode & 0x40) != 0 ? 'x' : '-';
+        chars[3] = (mode & 0x20) != 0 ? 'r' : '-';
+        chars[4] = (mode & 0x10) != 0 ? 'w' : '-';
+        chars[5] = (mode & 0x8) != 0 ? 'x' : '-';
+        chars[6] = (mode & 0x4) != 0 ? 'r' : '-';
+        chars[7] = (mode & 0x2) != 0 ? 'w' : '-';
+        chars[8] = (mode & 0x1) != 0 ? 'x' : '-';
         return new string(chars);
     }
 }

@@ -190,7 +190,7 @@ public sealed class FtpBackend : IFileBackend
 
             bool isDir = it.Type == FtpObjectType.Directory;
             bool isLink = it.Type == FtpObjectType.Link;
-            int? posix = it.UnixMode >= 0 ? it.UnixMode & 0o777 : null;
+            int? posix = it.UnixMode >= 0 ? it.UnixMode & 0x1FF : null;
 
             result.Add(new FileItem
             {
@@ -281,7 +281,7 @@ public sealed class FtpBackend : IFileBackend
     public async Task ChangePermissionsAsync(string path, int posixMode, CancellationToken ct = default)
     {
         var norm = RemotePathHelper.Normalize(path);
-        var octal = Convert.ToString(posixMode & 0o777, 8).PadLeft(3, '0');
+        var octal = Convert.ToString(posixMode & 0x1FF, 8).PadLeft(3, '0');
         SecurityValidator.ValidateFtpCommandArgument(norm);
         try
         {
