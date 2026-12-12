@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Full build (WinUI app + Core) on Windows, then run the test suite.
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/ULBTransfer/ULBTransfer.csproj
+
+      - name: Build app (Release, x64)
+        run: dotnet build src/ULBTransfer/ULBTransfer.csproj -c Release -p:Platform=x64 --no-restore
+
+      - name: Run Core tests
+        run: dotnet test tests/ULBTransfer.Core.Tests/ULBTransfer.Core.Tests.csproj -c Release
+
+  # Core tests are cross-platform (net8.0): run them on Linux too, fast feedback.
+  test-core-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Core tests (Linux)
+        run: dotnet test tests/ULBTransfer.Core.Tests/ULBTransfer.Core.Tests.csproj -c Release

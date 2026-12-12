@@ -1,0 +1,28 @@
+<UserControl x:Class="ULBTransfer.Views.ArchiveBrowserSheet"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ULBTransfer.ViewModels">
+    <Grid Width="520">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="ArchiveName" Grid.Row="0" FontWeight="SemiBold" TextWrapping="Wrap" Margin="4" />
+        <ListView x:Name="EntriesList" Grid.Row="1" MaxHeight="340"
+                  ItemsSource="{x:Bind VM.ArchiveEntries, Mode=OneWay}">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:ArchiveEntryRow">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="{x:Bind IsDirectory, Converter={StaticResource FolderGlyph}, Mode=OneWay}" FontSize="13" />
+                        <TextBlock Text="{x:Bind Name}" Width="320" TextTruncation="CharacterEllipsis" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="4,8">
+            <Button x:Name="BtnExtract" Click="OnExtractClick" Style="{ThemeResource AccentButtonStyle}" />
+            <Button x:Name="BtnClose" Click="OnCloseClick" />
+        </StackPanel>
+    </Grid>
+</UserControl>

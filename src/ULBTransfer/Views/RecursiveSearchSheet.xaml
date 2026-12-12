@@ -1,0 +1,39 @@
+<UserControl x:Class="ULBTransfer.Views.RecursiveSearchSheet"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ULBTransfer.ViewModels">
+    <Grid Width="600">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="4">
+            <TextBox x:Name="QueryBox" Width="260" />
+            <CheckBox x:Name="RegexBox" VerticalAlignment="Center" />
+            <CheckBox x:Name="HiddenBox" VerticalAlignment="Center" />
+            <CheckBox x:Name="DirsBox" IsChecked="True" VerticalAlignment="Center" />
+            <Button x:Name="BtnSearch" Click="OnSearchClick" Style="{ThemeResource AccentButtonStyle}" />
+        </StackPanel>
+        <TextBlock x:Name="StatusText" Grid.Row="1" Margin="4,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="{x:Bind VM.SearchStatus, Mode=OneWay}" />
+        <ListView x:Name="ResultsList" Grid.Row="2" MaxHeight="320"
+                  ItemsSource="{x:Bind VM.SearchResults, Mode=OneWay}"
+                  DoubleTapped="OnResultDoubleTapped">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:SearchResultRow">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="{x:Bind IsDirectory, Converter={StaticResource FolderGlyph}, Mode=OneWay}" FontSize="13" />
+                        <TextBlock Text="{x:Bind Name}" Width="220" TextTruncation="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Path}" Width="260" TextTruncation="CharacterEllipsis"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="4,8">
+            <Button x:Name="BtnClose" Click="OnCloseClick" />
+        </StackPanel>
+    </Grid>
+</UserControl>

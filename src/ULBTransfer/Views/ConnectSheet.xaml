@@ -1,0 +1,76 @@
+<UserControl x:Class="ULBTransfer.Views.ConnectSheet"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:ULBTransfer.Core.Models">
+    <Grid Width="460">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="480">
+            <StackPanel Spacing="8" Margin="4">
+                <TextBox x:Name="NameBox" Text="{x:Bind Form.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox x:Name="ProtocolBox" HorizontalAlignment="Stretch"
+                          SelectedItem="{x:Bind Form.Protocol, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding ShortLabel}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="HostBox" Grid.Column="0" Text="{x:Bind Form.Host, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="PortBox" Grid.Column="1" Text="{x:Bind Form.PortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+                <TextBox x:Name="UserBox" Text="{x:Bind Form.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox x:Name="AuthBox" HorizontalAlignment="Stretch"
+                          SelectedItem="{x:Bind Form.AuthMethod, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <PasswordBox x:Name="PasswordBox" PasswordChanged="OnPasswordChanged" />
+                <Grid x:Name="KeyRow" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="KeyBox" Grid.Column="0" Text="{x:Bind Form.SshKeyPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button x:Name="BtnBrowseKey" Grid.Column="1" Click="OnBrowseKeyClick" />
+                </Grid>
+                <TextBox x:Name="InitialBox" Text="{x:Bind Form.InitialPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Grid x:Name="CertRow" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="CertBox" Grid.Column="0" Text="{x:Bind Form.ClientCertificatePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button x:Name="BtnBrowseCert" Grid.Column="1" Click="OnBrowseCertClick" />
+                </Grid>
+                <CheckBox x:Name="InsecureTlsBox" IsChecked="{x:Bind Form.AllowInsecureTls, Mode=TwoWay}" />
+                <TextBlock x:Name="InsecureWarning" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                           Visibility="{x:Bind Form.AllowInsecureTls, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                <CheckBox x:Name="SavePasswordBox" IsChecked="{x:Bind Form.SavePassword, Mode=TwoWay}" />
+                <CheckBox x:Name="FavoriteBox" IsChecked="{x:Bind Form.IsFavorite, Mode=TwoWay}" />
+                <TextBox x:Name="GroupBox" Text="{x:Bind Form.Group, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Margin="4,8,4,0">
+            <TextBlock x:Name="ErrorText" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                       Text="{x:Bind Form.Error, Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <ProgressRing Width="18" Height="18" IsActive="{x:Bind Form.IsBusy, Mode=OneWay}" />
+                <Button x:Name="BtnConnect" Click="OnConnectClick" Style="{ThemeResource AccentButtonStyle}" />
+                <Button x:Name="BtnCancel" Click="OnCancelClick" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

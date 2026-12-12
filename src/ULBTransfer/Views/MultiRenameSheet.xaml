@@ -1,0 +1,37 @@
+<UserControl x:Class="ULBTransfer.Views.MultiRenameSheet"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:ULBTransfer.ViewModels">
+    <Grid Width="560">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="4">
+            <TextBox x:Name="SearchBox" Width="140" TextChanged="OnOptionsChanged" />
+            <TextBox x:Name="ReplaceBox" Width="140" TextChanged="OnOptionsChanged" />
+            <CheckBox x:Name="RegexBox" VerticalAlignment="Center" Checked="OnOptionsChanged" Unchecked="OnOptionsChanged" />
+            <CheckBox x:Name="CaseSensitiveBox" VerticalAlignment="Center" Checked="OnOptionsChanged" Unchecked="OnOptionsChanged" />
+            <TextBox x:Name="PrefixBox" Width="90" TextChanged="OnOptionsChanged" />
+            <TextBox x:Name="SuffixBox" Width="90" TextChanged="OnOptionsChanged" />
+            <CheckBox x:Name="PreserveExtBox" IsChecked="True" VerticalAlignment="Center" Checked="OnOptionsChanged" Unchecked="OnOptionsChanged" />
+        </WrapPanel>
+        <ListView x:Name="PreviewList" Grid.Row="1" MaxHeight="300"
+                  ItemsSource="{x:Bind VM.MultiRenameRows, Mode=OneWay}">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:MultiRenameRow">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="{x:Bind OriginalName}" Width="200" TextTruncation="CharacterEllipsis" />
+                        <TextBlock Text="→" />
+                        <TextBlock Text="{x:Bind NewName}" TextTruncation="CharacterEllipsis" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="4,8">
+            <Button x:Name="BtnApply" Click="OnApplyClick" Style="{ThemeResource AccentButtonStyle}" />
+            <Button x:Name="BtnCancel" Click="OnCancelClick" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="App.Title" xml:space="preserve"><value>ULB Transfer</value></data>
+  <data name="AppLock.VerificationMessage" xml:space="preserve"><value>Déverrouiller ULB Transfer</value></data>
+
+  <data name="Menu.File" xml:space="preserve"><value>Fichier</value></data>
+  <data name="Menu.Transfer" xml:space="preserve"><value>Transfert</value></data>
+  <data name="Menu.Tools" xml:space="preserve"><value>Outils</value></data>
+  <data name="Menu.View" xml:space="preserve"><value>Affichage</value></data>
+  <data name="Menu.Help" xml:space="preserve"><value>Aide</value></data>
+  <data name="Menu.Connect" xml:space="preserve"><value>Connecter…</value></data>
+  <data name="Menu.NewFolder" xml:space="preserve"><value>Nouveau dossier…</value></data>
+  <data name="Menu.Rename" xml:space="preserve"><value>Renommer…</value></data>
+  <data name="Menu.Delete" xml:space="preserve"><value>Supprimer…</value></data>
+  <data name="Menu.GoToPath" xml:space="preserve"><value>Aller au chemin…</value></data>
+  <data name="Menu.Reload" xml:space="preserve"><value>Recharger</value></data>
+  <data name="Menu.Quit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="Menu.Copy" xml:space="preserve"><value>Copier (F5)</value></data>
+  <data name="Menu.Move" xml:space="preserve"><value>Déplacer (F6)</value></data>
+  <data name="Menu.NewTab" xml:space="preserve"><value>Nouvel onglet</value></data>
+  <data name="Menu.CloseTab" xml:space="preserve"><value>Fermer l’onglet</value></data>
+  <data name="Menu.SwapPanes" xml:space="preserve"><value>Échanger les panneaux</value></data>
+  <data name="Menu.SwitchPane" xml:space="preserve"><value>Changer de panneau actif</value></data>
+  <data name="Menu.FolderSync" xml:space="preserve"><value>Synchroniser les dossiers…</value></data>
+  <data name="Menu.Search" xml:space="preserve"><value>Recherche récursive…</value></data>
+  <data name="Menu.Diff" xml:space="preserve"><value>Comparer les fichiers sélectionnés…</value></data>
+  <data name="Menu.Checksums" xml:space="preserve"><value>Checksums…</value></data>
+  <data name="Menu.MultiRename" xml:space="preserve"><value>Renommage multiple…</value></data>
+  <data name="Menu.Git" xml:space="preserve"><value>Panneau Git…</value></data>
+  <data name="Menu.SmbMount" xml:space="preserve"><value>Monter un partage SMB…</value></data>
+  <data name="Menu.ImportFileZilla" xml:space="preserve"><value>Importer FileZilla (XML)…</value></data>
+  <data name="Menu.ExportFavorites" xml:space="preserve"><value>Exporter les favoris (JSON)…</value></data>
+  <data name="Menu.ImportFavorites" xml:space="preserve"><value>Importer des favoris (JSON)…</value></data>
+  <data name="Menu.ToggleSidebar" xml:space="preserve"><value>Barre latérale</value></data>
+  <data name="Menu.TogglePreview" xml:space="preserve"><value>Panneau d’aperçu</value></data>
+  <data name="Menu.ToggleQueue" xml:space="preserve"><value>File de transferts / journal</value></data>
+  <data name="Menu.ViewList" xml:space="preserve"><value>Vue liste</value></data>
+  <data name="Menu.ViewGrid" xml:space="preserve"><value>Vue grille</value></data>
+  <data name="Menu.ToggleHidden" xml:space="preserve"><value>Afficher les fichiers cachés</value></data>
+  <data name="Menu.SyncBrowsing" xml:space="preserve"><value>Navigation synchronisée</value></data>
+  <data name="Menu.Preferences" xml:space="preserve"><value>Préférences…</value></data>
+  <data name="Menu.About" xml:space="preserve"><value>À propos d’ULB Transfer</value></data>
+
+  <data name="Toolbar.Connect" xml:space="preserve"><value>Connecter</value></data>
+  <data name="Toolbar.NewFolder" xml:space="preserve"><value>Dossier</value></data>
+  <data name="Toolbar.Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Toolbar.Move" xml:space="preserve"><value>Déplacer</value></data>
+  <data name="Toolbar.Rename" xml:space="preserve"><value>Renommer</value></data>
+  <data name="Toolbar.Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Toolbar.Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="Toolbar.Sync" xml:space="preserve"><value>Sync</value></data>
+  <data name="Toolbar.Diff" xml:space="preserve"><value>Diff</value></data>
+  <data name="Toolbar.Git" xml:space="preserve"><value>Git</value></data>
+  <data name="Toolbar.Smb" xml:space="preserve"><value>SMB</value></data>
+  <data name="Toolbar.Preferences" xml:space="preserve"><value>Préférences</value></data>
+
+  <data name="Common.OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Common.Go" xml:space="preserve"><value>Aller</value></data>
+  <data name="Common.Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="Picker.JSON" xml:space="preserve"><value>Fichier JSON</value></data>
+
+  <data name="Pane.Back" xml:space="preserve"><value>Retour</value></data>
+  <data name="Pane.Forward" xml:space="preserve"><value>Suivant</value></data>
+  <data name="Pane.Up" xml:space="preserve"><value>Dossier parent</value></data>
+  <data name="Pane.Reload" xml:space="preserve"><value>Recharger</value></data>
+  <data name="Pane.SortDirection" xml:space="preserve"><value>Inverser le tri</value></data>
+  <data name="Pane.ToggleView" xml:space="preserve"><value>Basculer liste / grille</value></data>
+  <data name="Pane.Filter" xml:space="preserve"><value>Filtrer…</value></data>
+  <data name="Pane.LocalComputer" xml:space="preserve"><value>Ordinateur local</value></data>
+  <data name="Sort.Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Sort.Size" xml:space="preserve"><value>Taille</value></data>
+  <data name="Sort.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Sort.Extension" xml:space="preserve"><value>Extension</value></data>
+
+  <data name="Sidebar.Connections" xml:space="preserve"><value>Connexions enregistrées</value></data>
+  <data name="Sidebar.SshConfig" xml:space="preserve"><value>Profils SSH (~/.ssh/config)</value></data>
+  <data name="Sidebar.Favorites" xml:space="preserve"><value>Favoris locaux</value></data>
+  <data name="Sidebar.QuickLocations" xml:space="preserve"><value>Emplacements rapides</value></data>
+  <data name="Sidebar.Volumes" xml:space="preserve"><value>Volumes</value></data>
+  <data name="Sidebar.Home" xml:space="preserve"><value>Dossier personnel</value></data>
+  <data name="Sidebar.Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Sidebar.Desktop" xml:space="preserve"><value>Bureau</value></data>
+  <data name="Sidebar.Pictures" xml:space="preserve"><value>Images</value></data>
+  <data name="Sidebar.Downloads" xml:space="preserve"><value>Téléchargements</value></data>
+  <data name="Sidebar.Connect" xml:space="preserve"><value>Connecter…</value></data>
+  <data name="Sidebar.ImportFileZilla" xml:space="preserve"><value>Importer FileZilla</value></data>
+  <data name="Sidebar.AddCurrentFolder" xml:space="preserve"><value>Ajouter le dossier courant aux favoris</value></data>
+  <data name="Sidebar.Export" xml:space="preserve"><value>Exporter</value></data>
+  <data name="Sidebar.Import" xml:space="preserve"><value>Importer</value></data>
+  <data name="Sidebar.RefreshVolumes" xml:space="preserve"><value>Recharger les volumes</value></data>
+
+  <data name="Ctx.Open" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Ctx.Preview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="Ctx.Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Ctx.Move" xml:space="preserve"><value>Déplacer</value></data>
+  <data name="Ctx.Rename" xml:space="preserve"><value>Renommer</value></data>
+  <data name="Ctx.Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Ctx.SelectAll" xml:space="preserve"><value>Tout sélectionner</value></data>
+  <data name="Ctx.Checksums" xml:space="preserve"><value>Checksums</value></data>
+  <data name="Ctx.Chmod" xml:space="preserve"><value>Changer les permissions (chmod)…</value></data>
+  <data name="Ctx.OpenSshTerminal" xml:space="preserve"><value>Ouvrir dans un terminal SSH</value></data>
+  <data name="Ctx.OpenExplorer" xml:space="preserve"><value>Ouvrir dans l’Explorateur</value></data>
+  <data name="Ctx.OpenTerminal" xml:space="preserve"><value>Ouvrir un terminal ici</value></data>
+  <data name="Ctx.Connect" xml:space="preserve"><value>Connecter</value></data>
+  <data name="Ctx.Edit" xml:space="preserve"><value>Modifier…</value></data>
+  <data name="Ctx.Disconnect" xml:space="preserve"><value>Déconnecter</value></data>
+
+  <data name="Connect.Name" xml:space="preserve"><value>Nom de la connexion</value></data>
+  <data name="Connect.Host" xml:space="preserve"><value>Hôte</value></data>
+  <data name="Connect.Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Connect.Username" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="Connect.Password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="Connect.SshKeyPath" xml:space="preserve"><value>Chemin de la clé SSH</value></data>
+  <data name="Connect.InitialPath" xml:space="preserve"><value>Chemin initial (distant)</value></data>
+  <data name="Connect.ClientCertificate" xml:space="preserve"><value>Certificat client PKCS#12 (.p12/.pfx)</value></data>
+  <data name="Connect.AllowInsecureTls" xml:space="preserve"><value>Autoriser TLS non sécurisé (certificat auto-signé)</value></data>
+  <data name="Connect.InsecureTlsWarning" xml:space="preserve"><value>Attention : accepter un certificat non vérifié expose la connexion aux attaques de type « man-in-the-middle ».</value></data>
+  <data name="Connect.SavePassword" xml:space="preserve"><value>Enregistrer le mot de passe (chiffré DPAPI)</value></data>
+  <data name="Connect.SaveAsFavorite" xml:space="preserve"><value>Ajouter aux connexions enregistrées</value></data>
+  <data name="Connect.Group" xml:space="preserve"><value>Groupe</value></data>
+  <data name="Connect.Connect" xml:space="preserve"><value>Connecter</value></data>
+
+  <data name="Prefs.Transfers" xml:space="preserve"><value>Transferts</value></data>
+  <data name="Prefs.MaxConcurrent" xml:space="preserve"><value>Transferts simultanés (1–8)</value></data>
+  <data name="Prefs.BandwidthLimit" xml:space="preserve"><value>Limite de débit (Ko/s, 0 = illimité)</value></data>
+  <data name="Prefs.PreserveDates" xml:space="preserve"><value>Conserver les dates de modification</value></data>
+  <data name="Prefs.VerifyTransfers" xml:space="preserve"><value>Vérifier les transferts (checksums)</value></data>
+  <data name="Prefs.AutoReconnect" xml:space="preserve"><value>Reconnexion automatique</value></data>
+  <data name="Prefs.Proxy" xml:space="preserve"><value>Proxy</value></data>
+  <data name="Prefs.ProxyEnabled" xml:space="preserve"><value>Utiliser un proxy</value></data>
+  <data name="Prefs.ProxyHost" xml:space="preserve"><value>Hôte du proxy</value></data>
+  <data name="Prefs.ProxyPort" xml:space="preserve"><value>Port du proxy</value></data>
+  <data name="Prefs.Security" xml:space="preserve"><value>Sécurité</value></data>
+  <data name="Prefs.AppLock" xml:space="preserve"><value>Verrouiller l’app au démarrage (Windows Hello)</value></data>
+  <data name="Prefs.QuarantineNote" xml:space="preserve"><value>Tout fichier téléchargé d’un serveur distant reçoit la « Marque du Web » (quarantaine) avant ouverture.</value></data>
+  <data name="Prefs.Display" xml:space="preserve"><value>Affichage</value></data>
+  <data name="Prefs.ShowHidden" xml:space="preserve"><value>Afficher les fichiers cachés par défaut</value></data>
+  <data name="Prefs.Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Prefs.About" xml:space="preserve"><value>À propos</value></data>
+
+  <data name="About.Title" xml:space="preserve"><value>À propos d’ULB Transfer</value></data>
+  <data name="About.Version" xml:space="preserve"><value>Version : {0}</value></data>
+  <data name="About.Build" xml:space="preserve"><value>Build : {0}</value></data>
+  <data name="About.BundleId" xml:space="preserve"><value>Bundle ID : {0}</value></data>
+  <data name="About.GitHub" xml:space="preserve"><value>Projet sur GitHub</value></data>
+
+  <data name="Sheet.Connect.Title" xml:space="preserve"><value>Connexion</value></data>
+  <data name="Sheet.Preferences.Title" xml:space="preserve"><value>Préférences</value></data>
+  <data name="Sheet.NewFolder.Title" xml:space="preserve"><value>Nouveau dossier</value></data>
+  <data name="Sheet.Rename.Title" xml:space="preserve"><value>Renommer</value></data>
+  <data name="Sheet.GoToPath.Title" xml:space="preserve"><value>Aller au chemin</value></data>
+  <data name="Sheet.ConfirmDelete.Title" xml:space="preserve"><value>Confirmer la suppression</value></data>
+  <data name="Sheet.ConflictResolution.Title" xml:space="preserve"><value>Conflits de transfert</value></data>
+  <data name="Sheet.HostKeyChallenge.Title" xml:space="preserve"><value>Vérification de la clé hôte SSH</value></data>
+  <data name="Sheet.MultiRename.Title" xml:space="preserve"><value>Renommage multiple</value></data>
+  <data name="Sheet.ArchiveBrowser.Title" xml:space="preserve"><value>Contenu de l’archive</value></data>
+  <data name="Sheet.FolderSync.Title" xml:space="preserve"><value>Synchronisation de dossiers</value></data>
+  <data name="Sheet.RecursiveSearch.Title" xml:space="preserve"><value>Recherche récursive</value></data>
+  <data name="Sheet.Checksums.Title" xml:space="preserve"><value>Checksums</value></data>
+  <data name="Sheet.FileDiff.Title" xml:space="preserve"><value>Comparaison de fichiers</value></data>
+  <data name="Sheet.GitPanel.Title" xml:space="preserve"><value>Git</value></data>
+  <data name="Sheet.SmbMount.Title" xml:space="preserve"><value>Monter un partage SMB</value></data>
+
+  <data name="NewFolder.Placeholder" xml:space="preserve"><value>Nom du nouveau dossier</value></data>
+  <data name="Rename.Placeholder" xml:space="preserve"><value>Nouveau nom</value></data>
+  <data name="GoToPath.Placeholder" xml:space="preserve"><value>Chemin local ou distant (/…)</value></data>
+  <data name="Delete.Confirm" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Delete.Question" xml:space="preserve"><value>Supprimer définitivement {0} élément(s) ?</value></data>
+  <data name="Chmod.Title" xml:space="preserve"><value>Permissions de « {0} » (mode octal, ex. 755)</value></data>
+
+  <data name="Conflict.Summary" xml:space="preserve"><value>{0} conflit(s) sur {1} élément(s) à transférer.</value></data>
+  <data name="Conflict.KeepBoth" xml:space="preserve"><value>Conserver les deux (renommer)</value></data>
+  <data name="Conflict.Overwrite" xml:space="preserve"><value>Écraser</value></data>
+  <data name="Conflict.OverwriteIfNewer" xml:space="preserve"><value>Écraser si plus récent</value></data>
+  <data name="Conflict.Skip" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="Conflict.Apply" xml:space="preserve"><value>Appliquer</value></data>
+
+  <data name="HostKey.Warning" xml:space="preserve"><value>Clé hôte inconnue ou modifiée pour ce serveur. Vérifiez l’empreinte avant d’approuver.</value></data>
+  <data name="HostKey.Host" xml:space="preserve"><value>Serveur : {0}:{1}</value></data>
+  <data name="HostKey.Fingerprint" xml:space="preserve"><value>Empreinte : {0}</value></data>
+  <data name="HostKey.Hint" xml:space="preserve"><value>Approuver enregistre la clé pour ce serveur (hôtes connus). Refuser annule la connexion.</value></data>
+  <data name="HostKey.Approve" xml:space="preserve"><value>Approuver</value></data>
+  <data name="HostKey.Deny" xml:space="preserve"><value>Refuser</value></data>
+
+  <data name="MultiRename.Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="MultiRename.Replace" xml:space="preserve"><value>Remplacer par</value></data>
+  <data name="MultiRename.Regex" xml:space="preserve"><value>Regex</value></data>
+  <data name="MultiRename.CaseSensitive" xml:space="preserve"><value>Sensible à la casse</value></data>
+  <data name="MultiRename.Prefix" xml:space="preserve"><value>Préfixe</value></data>
+  <data name="MultiRename.Suffix" xml:space="preserve"><value>Suffixe</value></data>
+  <data name="MultiRename.PreserveExtension" xml:space="preserve"><value>Conserver l’extension</value></data>
+  <data name="MultiRename.Apply" xml:space="preserve"><value>Appliquer</value></data>
+
+  <data name="Archive.Browsing" xml:space="preserve"><value>Archive : {0}</value></data>
+  <data name="Archive.Extract" xml:space="preserve"><value>Extraire…</value></data>
+
+  <data name="Sync.Summary" xml:space="preserve"><value>{0} action(s) — {1} → {2}</value></data>
+  <data name="Sync.CopyLeftToRight" xml:space="preserve"><value>Copier → droite</value></data>
+  <data name="Sync.CopyRightToLeft" xml:space="preserve"><value>Copier → gauche</value></data>
+  <data name="Sync.DeleteLeft" xml:space="preserve"><value>Supprimer à gauche</value></data>
+  <data name="Sync.DeleteRight" xml:space="preserve"><value>Supprimer à droite</value></data>
+  <data name="Sync.Apply" xml:space="preserve"><value>Appliquer la synchro</value></data>
+
+  <data name="Search.Placeholder" xml:space="preserve"><value>Rechercher dans le dossier courant…</value></data>
+  <data name="Search.Regex" xml:space="preserve"><value>Regex</value></data>
+  <data name="Search.IncludeHidden" xml:space="preserve"><value>Cachés</value></data>
+  <data name="Search.IncludeDirectories" xml:space="preserve"><value>Dossiers</value></data>
+  <data name="Search.Start" xml:space="preserve"><value>Lancer</value></data>
+  <data name="Search.Running" xml:space="preserve"><value>Recherche en cours…</value></data>
+  <data name="Search.Done" xml:space="preserve"><value>{0} résultat(s)</value></data>
+  <data name="Search.Failed" xml:space="preserve"><value>Recherche échouée : {0}</value></data>
+
+  <data name="Checksums.Match" xml:space="preserve"><value>correspondance OK</value></data>
+  <data name="Checksums.Mismatch" xml:space="preserve"><value>DISCREPANCE</value></data>
+  <data name="Checksums.NoRemote" xml:space="preserve"><value>pas de checksum serveur</value></data>
+  <data name="Checksums.Error" xml:space="preserve"><value>erreur : {0}</value></data>
+
+  <data name="Diff.Identical" xml:space="preserve"><value>Fichiers identiques.</value></data>
+  <data name="Diff.Summary" xml:space="preserve"><value>{0} ligne(s) supprimée(s), {1} ajoutée(s)</value></data>
+
+  <data name="Git.Loading" xml:space="preserve"><value>Analyse du dépôt…</value></data>
+  <data name="Git.NotARepo" xml:space="preserve"><value>Ce dossier n’est pas un dépôt Git.</value></data>
+  <data name="Git.NotARepoShort" xml:space="preserve"><value>Pas un dépôt Git</value></data>
+  <data name="Git.Branch" xml:space="preserve"><value>Branche : {0}</value></data>
+  <data name="Git.Dirty" xml:space="preserve"><value>{0} fichier(s) modifié(s)</value></data>
+  <data name="Git.Summary" xml:space="preserve"><value>Dépôt : {0} — branche {1} — {2} modification(s)</value></data>
+  <data name="Git.Failed" xml:space="preserve"><value>Git indisponible : {0}</value></data>
+  <data name="Git.Refresh" xml:space="preserve"><value>Rafraîchir</value></data>
+
+  <data name="Smb.Hint" xml:space="preserve"><value>Entrez l’URL du partage SMB (ex. smb://serveur/partage) à ouvrir dans l’Explorateur.</value></data>
+  <data name="Smb.Mount" xml:space="preserve"><value>Monter</value></data>
+
+  <data name="Preview.Empty" xml:space="preserve"><value>Sélectionnez un fichier texte ou image pour l’aperçu.</value></data>
+  <data name="Preview.Close" xml:space="preserve"><value>Fermer l’aperçu</value></data>
+  <data name="Preview.Name" xml:space="preserve"><value>Nom</value></data>
+  <data name="Preview.Path" xml:space="preserve"><value>Chemin</value></data>
+  <data name="Preview.Modified" xml:space="preserve"><value>Modifié</value></data>
+  <data name="Preview.Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Preview.Folder" xml:space="preserve"><value>dossier</value></data>
+
+  <data name="Queue.Title" xml:space="preserve"><value>File de transferts</value></data>
+  <data name="Queue.ClearFinished" xml:space="preserve"><value>Nettoyer les terminés</value></data>
+  <data name="Queue.Summary" xml:space="preserve"><value>{0} transfert(s), {1} actif(s)</value></data>
+  <data name="Log.Title" xml:space="preserve"><value>Journal d’activité</value></data>
+  <data name="Log.Export" xml:space="preserve"><value>Exporter le journal…</value></data>
+  <data name="Log.ListingFailed" xml:space="preserve"><value>Listing impossible pour</value></data>
+  <data name="Log.ConnectFailed" xml:space="preserve"><value>Échec connexion {0}:{1} — {2}</value></data>
+  <data name="Log.SilentReconnectFailed" xml:space="preserve"><value>Reconnexion silencieuse à {0} impossible : {1}</value></data>
+  <data name="Log.FolderCreated" xml:space="preserve"><value>Dossier créé : {0}</value></data>
+  <data name="Log.Renamed" xml:space="preserve"><value>« {0} » renommé en « {1} »</value></data>
+  <data name="Log.Deleted" xml:space="preserve"><value>{0}/{1} élément(s) supprimé(s)</value></data>
+  <data name="Log.DeleteFailed" xml:space="preserve"><value>Suppression de {0} impossible : {1}</value></data>
+  <data name="Log.Enqueued" xml:space="preserve"><value>{0} élément(s) en file ({1})</value></data>
+  <data name="Log.HostKeyApproved" xml:space="preserve"><value>Clé hôte approuvée pour {0}:{1} — {2}</value></data>
+  <data name="Log.SmbMount" xml:space="preserve"><value>Montage SMB demandé : {0}</value></data>
+
+  <data name="Transfer.Copy" xml:space="preserve"><value>copie</value></data>
+  <data name="Transfer.Move" xml:space="preserve"><value>déplacement</value></data>
+  <data name="Transfer.Status.Queued" xml:space="preserve"><value>En attente</value></data>
+  <data name="Transfer.Status.Running" xml:space="preserve"><value>En cours</value></data>
+  <data name="Transfer.Status.Completed" xml:space="preserve"><value>Terminé</value></data>
+  <data name="Transfer.Status.Failed" xml:space="preserve"><value>Erreur</value></data>
+  <data name="Transfer.Status.Cancelled" xml:space="preserve"><value>Annulé</value></data>
+
+  <data name="Toast.Connected" xml:space="preserve"><value>Connecté : {0}</value></data>
+  <data name="Toast.Disconnected" xml:space="preserve"><value>Déconnecté : {0}</value></data>
+  <data name="Toast.NoSelection" xml:space="preserve"><value>Aucune sélection</value></data>
+  <data name="Toast.UnsafeName" xml:space="preserve"><value>Nom refusé pour des raisons de sécurité : {0}</value></data>
+  <data name="Toast.OpenFailed" xml:space="preserve"><value>Ouverture impossible : {0}</value></data>
+  <data name="Toast.TransferFailed" xml:space="preserve"><value>Transfert impossible : {0}</value></data>
+  <data name="Toast.TransferDone" xml:space="preserve"><value>Transfert terminé : {0}</value></data>
+  <data name="Toast.FileZillaImported" xml:space="preserve"><value>{0} serveur(s) FileZilla importé(s)</value></data>
+  <data name="Toast.FavoritesExported" xml:space="preserve"><value>Favoris exportés</value></data>
+  <data name="Toast.FavoritesImported" xml:space="preserve"><value>Import : {0} connexion(s), {1} favori(s)</value></data>
+  <data name="Toast.ImportFailed" xml:space="preserve"><value>Import impossible : {0}</value></data>
+  <data name="Toast.ExportFailed" xml:space="preserve"><value>Export impossible : {0}</value></data>
+  <data name="Toast.RemoteFolderNeedsConnection" xml:space="preserve"><value>Les dossiers distants se réservent via la connexion enregistrée.</value></data>
+  <data name="Toast.SmbFailed" xml:space="preserve"><value>Montage SMB impossible : {0}</value></data>
+  <data name="Toast.SyncFailed" xml:space="preserve"><value>Synchro impossible : {0}</value></data>
+  <data name="Toast.SyncDeleteFailures" xml:space="preserve"><value>{0} suppression(s) en échec</value></data>
+  <data name="Toast.DiffNeedsTwoFiles" xml:space="preserve"><value>Sélectionnez un fichier dans chaque panneau.</value></data>
+  <data name="Toast.DiffFailed" xml:space="preserve"><value>Comparaison impossible : {0}</value></data>
+  <data name="Toast.GitLocalOnly" xml:space="preserve"><value>Le panneau Git ne fonctionne que sur un dossier local.</value></data>
+  <data name="Toast.ArchiveCreated" xml:space="preserve"><value>Archive créée : {0}</value></data>
+  <data name="Toast.ArchiveExtracted" xml:space="preserve"><value>Archive extraite dans : {0}</value></data>
+  <data name="Toast.ArchiveFailed" xml:space="preserve"><value>Archive impossible : {0}</value></data>
+  <data name="Toast.CompressLocalOnly" xml:space="preserve"><value>La compression ne concerne que les fichiers locaux.</value></data>
+  <data name="Toast.RenameFailures" xml:space="preserve"><value>{0} renommage(s) en échec</value></data>
+  <data name="Toast.ChmodFailed" xml:space="preserve"><value>chmod impossible : {0}</value></data>
+
+  <data name="Format.Bytes" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Format.Speed" xml:space="preserve"><value>{0}/s</value></data>
+</root>

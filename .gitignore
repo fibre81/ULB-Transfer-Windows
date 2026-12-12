@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+build/
+out/
+*.user
+*.suo
+.vs/
+packages/
+TestResults/
+*.zip
