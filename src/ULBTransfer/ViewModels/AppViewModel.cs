@@ -181,6 +181,18 @@ public partial class AppViewModel : ObservableObject
     [RelayCommand] private void OpenGitPanelSheet() => _ = OpenGitPanelAsync();
     [RelayCommand] private void OpenSmbMountSheet() => ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.SmbMount;
 
+    // Visibility helpers: WinUI 3 Window is not a FrameworkElement, so x:Bind with a
+    // Converter at window level fails to compile (microsoft-ui-xaml#5902). Bind these instead.
+    public Visibility ShowSidebarVisibility => ShowSidebar ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility DualPaneVisibility => DualPaneMode ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ShowPreviewVisibility => ShowPreview ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ShowTransferQueueVisibility => ShowTransferQueue ? Visibility.Visible : Visibility.Collapsed;
+
+    partial void OnShowSidebarChanged(bool value) => OnPropertyChanged(nameof(ShowSidebarVisibility));
+    partial void OnDualPaneModeChanged(bool value) => OnPropertyChanged(nameof(DualPaneVisibility));
+    partial void OnShowPreviewChanged(bool value) => OnPropertyChanged(nameof(ShowPreviewVisibility));
+    partial void OnShowTransferQueueChanged(bool value) => OnPropertyChanged(nameof(ShowTransferQueueVisibility));
+
     partial void OnActiveSheetChanged(ActiveSheet? value)
     {
         if (value is null)

@@ -17,32 +17,32 @@
 
         <MenuBar x:Name="MenuBar" Grid.Row="0">
             <MenuBarItem x:Name="MenuFile">
-                <MenuFlyoutItem x:Name="MiConnect" Command="{Binding OpenConnectSheetCommand}">
+                <MenuFlyoutItem x:Name="MiConnect" Command="{x:Bind VM.OpenConnectSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="K" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiNewFolder" Command="{Binding OpenNewFolderSheetCommand}">
+                <MenuFlyoutItem x:Name="MiNewFolder" Command="{x:Bind VM.OpenNewFolderSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="N" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiRename" Command="{Binding OpenRenameSheetCommand}">
+                <MenuFlyoutItem x:Name="MiRename" Command="{x:Bind VM.OpenRenameSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F2" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiDelete" Command="{Binding OpenDeleteSheetCommand}">
+                <MenuFlyoutItem x:Name="MiDelete" Command="{x:Bind VM.OpenDeleteSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Delete" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiGoToPath" Command="{Binding OpenGoToPathSheetCommand}">
+                <MenuFlyoutItem x:Name="MiGoToPath" Command="{x:Bind VM.OpenGoToPathSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="L" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiReload" Command="{Binding ReloadActivePaneCommand}">
+                <MenuFlyoutItem x:Name="MiReload" Command="{x:Bind VM.ReloadActivePaneCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="R" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
@@ -50,60 +50,60 @@
                 <MenuFlyoutItem x:Name="MiQuit" Click="OnQuitClick" />
             </MenuBarItem>
             <MenuBarItem x:Name="MenuTransfer">
-                <MenuFlyoutItem x:Name="MiCopy" Command="{Binding CopySelectedCommand}">
+                <MenuFlyoutItem x:Name="MiCopy" Command="{x:Bind VM.CopySelectedCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F5" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiMove" Command="{Binding MoveSelectedCommand}">
+                <MenuFlyoutItem x:Name="MiMove" Command="{x:Bind VM.MoveSelectedCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F6" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiNewTab" Command="{Binding NewTabCommand}">
+                <MenuFlyoutItem x:Name="MiNewTab" Command="{x:Bind VM.NewTabCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="T" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiCloseTab" Command="{Binding CloseActiveTabCommand}">
+                <MenuFlyoutItem x:Name="MiCloseTab" Command="{x:Bind VM.CloseActiveTabCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="W" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiSwapPanes" Command="{Binding SwapPanesCommand}" />
-                <MenuFlyoutItem x:Name="MiSwitchPane" Command="{Binding SwitchActivePaneCommand}">
+                <MenuFlyoutItem x:Name="MiSwapPanes" Command="{x:Bind VM.SwapPanesCommand}" />
+                <MenuFlyoutItem x:Name="MiSwitchPane" Command="{x:Bind VM.SwitchActivePaneCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="Tab" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
             </MenuBarItem>
             <MenuBarItem x:Name="MenuTools">
-                <MenuFlyoutItem x:Name="MiSync" Command="{Binding OpenFolderSyncSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiSearch" Command="{Binding OpenRecursiveSearchSheetCommand}">
+                <MenuFlyoutItem x:Name="MiSync" Command="{x:Bind VM.OpenFolderSyncSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiSearch" Command="{x:Bind VM.OpenRecursiveSearchSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="F" Modifiers="Control,Shift" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem x:Name="MiDiff" Command="{Binding OpenDiffSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiChecksums" Command="{Binding OpenChecksumsSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiMultiRename" Command="{Binding OpenMultiRenameSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiGit" Command="{Binding OpenGitPanelSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiSmbMount" Command="{Binding OpenSmbMountSheetCommand}" />
-                <MenuFlyoutItem x:Name="MiImportFileZilla" Command="{Binding ImportFileZillaXmlCommand}" />
-                <MenuFlyoutItem x:Name="MiExportFavorites" Command="{Binding ExportFavoritesJsonCommand}" />
-                <MenuFlyoutItem x:Name="MiImportFavorites" Command="{Binding ImportFavoritesJsonCommand}" />
+                <MenuFlyoutItem x:Name="MiDiff" Command="{x:Bind VM.OpenDiffSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiChecksums" Command="{x:Bind VM.OpenChecksumsSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiMultiRename" Command="{x:Bind VM.OpenMultiRenameSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiGit" Command="{x:Bind VM.OpenGitPanelSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiSmbMount" Command="{x:Bind VM.OpenSmbMountSheetCommand}" />
+                <MenuFlyoutItem x:Name="MiImportFileZilla" Command="{x:Bind VM.ImportFileZillaXmlCommand}" />
+                <MenuFlyoutItem x:Name="MiExportFavorites" Command="{x:Bind VM.ExportFavoritesJsonCommand}" />
+                <MenuFlyoutItem x:Name="MiImportFavorites" Command="{x:Bind VM.ImportFavoritesJsonCommand}" />
             </MenuBarItem>
             <MenuBarItem x:Name="MenuView">
-                <MenuFlyoutItem x:Name="MiToggleSidebar" Command="{Binding ToggleSidebarCommand}" />
-                <MenuFlyoutItem x:Name="MiTogglePreview" Command="{Binding TogglePreviewCommand}" />
-                <MenuFlyoutItem x:Name="MiToggleQueue" Command="{Binding ToggleTransferQueueCommand}" />
+                <MenuFlyoutItem x:Name="MiToggleSidebar" Command="{x:Bind VM.ToggleSidebarCommand}" />
+                <MenuFlyoutItem x:Name="MiTogglePreview" Command="{x:Bind VM.TogglePreviewCommand}" />
+                <MenuFlyoutItem x:Name="MiToggleQueue" Command="{x:Bind VM.ToggleTransferQueueCommand}" />
                 <MenuFlyoutItem x:Name="MiViewList" Click="OnViewModeClick" Tag="list" />
                 <MenuFlyoutItem x:Name="MiViewGrid" Click="OnViewModeClick" Tag="grid" />
                 <ToggleMenuFlyoutItem x:Name="MiToggleHidden" Click="OnToggleHiddenClick" />
                 <ToggleMenuFlyoutItem x:Name="MiSyncBrowsing" Click="OnSyncBrowsingClick" />
             </MenuBarItem>
             <MenuBarItem x:Name="MenuHelp">
-                <MenuFlyoutItem x:Name="MiPreferences" Command="{Binding OpenPreferencesSheetCommand}">
+                <MenuFlyoutItem x:Name="MiPreferences" Command="{x:Bind VM.OpenPreferencesSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
                         <KeyboardAccelerator Key="188" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
@@ -113,42 +113,42 @@
         </MenuBar>
 
         <CommandBar Grid.Row="1" x:Name="ToolBar" DefaultLabelPosition="Right">
-            <AppBarButton x:Name="TbConnect" Command="{Binding OpenConnectSheetCommand}">
+            <AppBarButton x:Name="TbConnect" Command="{x:Bind VM.OpenConnectSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8A7;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbNewFolder" Command="{Binding OpenNewFolderSheetCommand}">
+            <AppBarButton x:Name="TbNewFolder" Command="{x:Bind VM.OpenNewFolderSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8B7;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbCopy" Command="{Binding CopySelectedCommand}">
+            <AppBarButton x:Name="TbCopy" Command="{x:Bind VM.CopySelectedCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8C8;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbMove" Command="{Binding MoveSelectedCommand}">
+            <AppBarButton x:Name="TbMove" Command="{x:Bind VM.MoveSelectedCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8AB;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbRename" Command="{Binding OpenRenameSheetCommand}">
+            <AppBarButton x:Name="TbRename" Command="{x:Bind VM.OpenRenameSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8AC;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbDelete" Command="{Binding OpenDeleteSheetCommand}">
+            <AppBarButton x:Name="TbDelete" Command="{x:Bind VM.OpenDeleteSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE74D;" /></AppBarButton.Icon>
             </AppBarButton>
             <AppBarSeparator />
-            <AppBarButton x:Name="TbSearch" Command="{Binding OpenRecursiveSearchSheetCommand}">
+            <AppBarButton x:Name="TbSearch" Command="{x:Bind VM.OpenRecursiveSearchSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE721;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbSync" Command="{Binding OpenFolderSyncSheetCommand}">
+            <AppBarButton x:Name="TbSync" Command="{x:Bind VM.OpenFolderSyncSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE895;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbDiff" Command="{Binding OpenDiffSheetCommand}">
+            <AppBarButton x:Name="TbDiff" Command="{x:Bind VM.OpenDiffSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE961;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbGit" Command="{Binding OpenGitPanelSheetCommand}">
+            <AppBarButton x:Name="TbGit" Command="{x:Bind VM.OpenGitPanelSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8A9;" /></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="TbSmb" Command="{Binding OpenSmbMountSheetCommand}">
+            <AppBarButton x:Name="TbSmb" Command="{x:Bind VM.OpenSmbMountSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE968;" /></AppBarButton.Icon>
             </AppBarButton>
             <AppBarSeparator />
-            <AppBarButton x:Name="TbPrefs" Command="{Binding OpenPreferencesSheetCommand}">
+            <AppBarButton x:Name="TbPrefs" Command="{x:Bind VM.OpenPreferencesSheetCommand}">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE713;" /></AppBarButton.Icon>
             </AppBarButton>
         </CommandBar>
@@ -165,27 +165,27 @@
             </Grid.ColumnDefinitions>
             <views:SidebarView x:Name="Sidebar" Grid.Column="0" />
             <Border Grid.Column="1" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    Visibility="{Binding ShowSidebar, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                    Visibility="{x:Bind VM.ShowSidebarVisibility, Mode=OneWay}" />
             <views:FilePaneView x:Name="LeftPaneView" Grid.Column="2" />
             <Border Grid.Column="3" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    Visibility="{Binding DualPaneMode, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                    Visibility="{x:Bind VM.DualPaneVisibility, Mode=OneWay}" />
             <views:FilePaneView x:Name="RightPaneView" Grid.Column="4"
-                                Visibility="{Binding DualPaneMode, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                Visibility="{x:Bind VM.DualPaneVisibility, Mode=OneWay}" />
             <Border Grid.Column="5" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                    Visibility="{Binding ShowPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                    Visibility="{x:Bind VM.ShowPreviewVisibility, Mode=OneWay}" />
             <views:PreviewPaneView x:Name="PreviewPane" Grid.Column="6"
-                                   Visibility="{Binding ShowPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                   Visibility="{x:Bind VM.ShowPreviewVisibility, Mode=OneWay}" />
         </Grid>
 
         <Border Grid.Row="3" Height="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
-                Visibility="{Binding ShowTransferQueue, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                Visibility="{x:Bind VM.ShowTransferQueueVisibility, Mode=OneWay}" />
         <views:TransferQueueView x:Name="QueueView" Grid.Row="4" Height="220"
-                                Visibility="{Binding ShowTransferQueue, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                                Visibility="{x:Bind VM.ShowTransferQueueVisibility, Mode=OneWay}" />
 
         <ItemsControl x:Name="ToastLayer" Grid.Row="0" Grid.RowSpan="5"
                       HorizontalAlignment="Right" VerticalAlignment="Top"
                       Margin="0,80,16,0" Width="380"
-                      ItemsSource="{Binding Toasts, Mode=OneWay}">
+                      ItemsSource="{x:Bind VM.Toasts, Mode=OneWay}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Spacing="6" />
