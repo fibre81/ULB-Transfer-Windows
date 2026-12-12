@@ -11,7 +11,7 @@ public class BackendStaticsTests
         Assert.Equal("20261204123015", FtpBackend.MfmtString(d));
         // Local time must be converted to UTC
         var local = new DateTime(2026, 12, 4, 13, 30, 15, DateTimeKind.Local);
-        Assert.Equal(d.ToUniversalTime().ToString("yyyyMMddHHmmss"), FtpBackend.MfmtString(local));
+        Assert.Equal(local.ToUniversalTime().ToString("yyyyMMddHHmmss"), FtpBackend.MfmtString(local));
     }
 
     [Fact]

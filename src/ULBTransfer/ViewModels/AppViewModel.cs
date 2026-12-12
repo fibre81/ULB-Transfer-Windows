@@ -153,16 +153,16 @@ public partial class AppViewModel : ObservableObject
 
     // ---------- Sheets ----------
 
-    [RelayCommand] private void OpenConnectSheet() { ConnectEditingProfile = null; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect; }
-    [RelayCommand] private void OpenPreferencesSheet() => ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Preferences;
-    [RelayCommand] private void OpenNewFolderSheet() { SheetSide = ActiveSide; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.NewFolder; }
+    [RelayCommand] private void OpenConnectSheet() { ConnectEditingProfile = null; ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Connect; }
+    [RelayCommand] private void OpenPreferencesSheet() => ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Preferences;
+    [RelayCommand] private void OpenNewFolderSheet() { SheetSide = ActiveSide; ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.NewFolder; }
     [RelayCommand] private void OpenRenameSheet(FileItem? item)
     {
         var target = item ?? ActiveTab.SelectedItems.FirstOrDefault();
         if (target is null) return;
         SheetSide = ActiveSide;
         RenameTarget = target;
-        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Rename;
+        ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Rename;
     }
     [RelayCommand] private void OpenDeleteSheet()
     {
@@ -170,16 +170,16 @@ public partial class AppViewModel : ObservableObject
         if (items.Count == 0) return;
         SheetSide = ActiveSide;
         DeleteTargets = items;
-        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.ConfirmDelete;
+        ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.ConfirmDelete;
     }
-    [RelayCommand] private void OpenGoToPathSheet() { SheetSide = ActiveSide; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.GoToPath; }
+    [RelayCommand] private void OpenGoToPathSheet() { SheetSide = ActiveSide; ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.GoToPath; }
     [RelayCommand] private void OpenMultiRenameSheet() => _ = OpenMultiRenameAsync();
     [RelayCommand] private void OpenFolderSyncSheet() => _ = OpenFolderSyncAsync();
-    [RelayCommand] private void OpenRecursiveSearchSheet() { _searchTab = ActiveTab; SearchResults.Clear(); SearchStatus = ""; ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.RecursiveSearch; }
+    [RelayCommand] private void OpenRecursiveSearchSheet() { _searchTab = ActiveTab; SearchResults.Clear(); SearchStatus = ""; ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.RecursiveSearch; }
     [RelayCommand] private void OpenChecksumsSheet() => _ = OpenChecksumsAsync();
     [RelayCommand] private void OpenDiffSheet() => _ = CompareSelectedLeftAndRightAsync();
     [RelayCommand] private void OpenGitPanelSheet() => _ = OpenGitPanelAsync();
-    [RelayCommand] private void OpenSmbMountSheet() => ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.SmbMount;
+    [RelayCommand] private void OpenSmbMountSheet() => ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.SmbMount;
 
     partial void OnActiveSheetChanged(ActiveSheet? value)
     {
@@ -253,7 +253,7 @@ public partial class AppViewModel : ObservableObject
         _dispatcher.TryEnqueue(() =>
         {
             HostKeyChallenge = new HostKeyChallengeState { Challenge = challenge, Decision = tcs };
-            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.HostKeyChallenge;
+            ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.HostKeyChallenge;
         });
         return tcs.Task;
     }
@@ -282,7 +282,7 @@ public partial class AppViewModel : ObservableObject
         {
             // No stored credential: open the connect sheet prefilled for this profile.
             ConnectEditingProfile = profile;
-            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect;
+            ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Connect;
             return;
         }
         try
@@ -295,7 +295,7 @@ public partial class AppViewModel : ObservableObject
         {
             ConnectEditingProfile = profile;
             ConnectionError = error.Message;
-            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Connect;
+            ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Connect;
         }
     }
 
@@ -620,7 +620,7 @@ public partial class AppViewModel : ObservableObject
                 SheetSide = side;
                 ArchiveTarget = item;
                 _ = LoadArchiveEntriesAsync(item);
-                ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.ArchiveBrowser;
+                ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.ArchiveBrowser;
                 return;
             }
             try

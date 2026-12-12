@@ -26,7 +26,7 @@ public partial class AppViewModel
             _syncLeft = left;
             _syncRight = right;
             SyncRows = new ObservableCollection<SyncRow>(plan.Select(ToSyncRow));
-            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.FolderSync;
+            ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.FolderSync;
         }
         catch (Exception error)
         {
@@ -192,7 +192,7 @@ public partial class AppViewModel
             DiffSummary = result.IsIdentical
                 ? L.Get("Diff.Identical")
                 : L.Fmt("Diff.Summary", result.RemovedCount, result.AddedCount);
-            ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.FileDiff;
+            ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.FileDiff;
         }
         catch (Exception error)
         {
@@ -219,7 +219,7 @@ public partial class AppViewModel
         var items = ActiveTab.SelectedItems.ToList();
         if (items.Count == 0) { Toast(L.Get("Toast.NoSelection"), ToastKind.Warning); return; }
         ChecksumRows.Clear();
-        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.Checksums;
+        ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.Checksums;
         foreach (var item in items)
         {
             var row = new ChecksumRow { Name = item.Name, Path = item.Path, IsRemote = Paths.IsRemote(ActiveTab.Endpoint) };
@@ -282,7 +282,7 @@ public partial class AppViewModel
             return;
         }
         GitState = new GitPanelState { Message = L.Get("Git.Loading") };
-        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.GitPanel;
+        ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.GitPanel;
         await RefreshGitPanelAsync(tab.CurrentPath);
     }
 
@@ -319,7 +319,7 @@ public partial class AppViewModel
             ActiveTab.Items.Select(i => i.Name), StringComparer.OrdinalIgnoreCase);
         MultiRenameOptions = new MultiRenameOptions();
         await RefreshMultiRenamePreviewAsync(items, existingNames);
-        ActiveSheet = ULBTransfer.ViewModels.ActiveSheet.MultiRename;
+        ActiveSheet = global::ULBTransfer.ViewModels.ActiveSheet.MultiRename;
     }
 
     public async Task RefreshMultiRenamePreviewAsync(IReadOnlyList<FileItem>? items = null, HashSet<string>? existingNames = null)

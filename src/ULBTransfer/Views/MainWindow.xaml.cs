@@ -178,22 +178,22 @@ public sealed partial class MainWindow : Window
 
     private UserControl CreateSheetContent(ActiveSheet sheet) => sheet switch
     {
-        ULBTransfer.ViewModels.ActiveSheet.Connect => new ConnectSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.Preferences => new PreferencesSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.NewFolder => new NewFolderSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.Rename => new RenameSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.GoToPath => new GoToPathSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.ConfirmDelete => new ConfirmDeleteSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.ConflictResolution => new ConflictResolutionSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.HostKeyChallenge => new HostKeyChallengeSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.MultiRename => new MultiRenameSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.ArchiveBrowser => new ArchiveBrowserSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.FolderSync => new FolderSyncSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.RecursiveSearch => new RecursiveSearchSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.Checksums => new ChecksumsSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.FileDiff => new FileDiffSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.GitPanel => new GitPanelSheet { VM = VM },
-        ULBTransfer.ViewModels.ActiveSheet.SmbMount => new SmbMountSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.Connect => new ConnectSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.Preferences => new PreferencesSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.NewFolder => new NewFolderSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.Rename => new RenameSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.GoToPath => new GoToPathSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.ConfirmDelete => new ConfirmDeleteSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.ConflictResolution => new ConflictResolutionSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.HostKeyChallenge => new HostKeyChallengeSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.MultiRename => new MultiRenameSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.ArchiveBrowser => new ArchiveBrowserSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.FolderSync => new FolderSyncSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.RecursiveSearch => new RecursiveSearchSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.Checksums => new ChecksumsSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.FileDiff => new FileDiffSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.GitPanel => new GitPanelSheet { VM = VM },
+        global::ULBTransfer.ViewModels.ActiveSheet.SmbMount => new SmbMountSheet { VM = VM },
         _ => throw new ArgumentOutOfRangeException(nameof(sheet)),
     };
 
@@ -203,7 +203,7 @@ public sealed partial class MainWindow : Window
 
     private void OnViewModeClick(object sender, RoutedEventArgs e)
     {
-        if (sender is ToggleMenuFlyoutItem item)
+        if (sender is MenuFlyoutItem item)
             VM.ActiveTab.ViewMode = item.Tag as string == "grid" ? PaneViewMode.Grid : PaneViewMode.List;
     }
 

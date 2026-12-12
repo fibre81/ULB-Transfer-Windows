@@ -190,7 +190,7 @@ public sealed partial class FilePaneView : UserControl
         _applyingSelection = true;
         try
         {
-            ItemsControl view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
+            ListViewBase view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
             view.SelectedItems.Clear();
             foreach (var item in _tab.SelectedItems)
                 view.SelectedItems.Add(item);
@@ -250,7 +250,7 @@ public sealed partial class FilePaneView : UserControl
         if (e.OriginalSource is FrameworkElement element && element.DataContext is FileItem item)
         {
             _rightTappedItem = item;
-            ItemsControl view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
+            ListViewBase view = _tab?.ViewMode == PaneViewMode.Grid ? GridFiles : ListFiles;
             if (!view.SelectedItems.Contains(item))
             {
                 view.SelectedItems.Clear();
