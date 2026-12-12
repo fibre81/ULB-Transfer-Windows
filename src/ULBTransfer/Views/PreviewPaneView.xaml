@@ -15,7 +15,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="PreviewTitle" FontWeight="SemiBold" TextTruncation="CharacterEllipsis"
+                <TextBlock x:Name="PreviewTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                            Text="{x:Bind App.PreviewFileItem.Name, Mode=OneWay, FallbackValue=''}" />
                 <Button x:Name="BtnClosePreview" Grid.Column="1" Click="OnCloseClick" Padding="4,2">
                     <FontIcon Glyph="&#xE711;" FontSize="11" />

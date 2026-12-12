@@ -25,8 +25,8 @@
                 <DataTemplate x:DataType="vm:SearchResultRow">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <FontIcon Glyph="{x:Bind IsDirectory, Converter={StaticResource FolderGlyph}, Mode=OneWay}" FontSize="13" />
-                        <TextBlock Text="{x:Bind Name}" Width="220" TextTruncation="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind Path}" Width="260" TextTruncation="CharacterEllipsis"
+                        <TextBlock Text="{x:Bind Name}" Width="220" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Path}" Width="260" TextTrimming="CharacterEllipsis"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </DataTemplate>

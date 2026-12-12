@@ -18,7 +18,7 @@
                             <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="110" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{x:Bind Name}" TextTruncation="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap"
                                    Text="{x:Bind Sha256}" VerticalAlignment="Center" IsTextSelectionEnabled="True" />
                         <TextBlock Grid.Column="2" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap"

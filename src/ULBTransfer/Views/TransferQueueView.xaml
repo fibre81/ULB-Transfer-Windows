@@ -38,7 +38,7 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="{x:Bind Status, Converter={StaticResource StatusGlyph}, Mode=OneWay}" FontSize="14" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="{x:Bind FileName}" TextTruncation="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind FileName}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                            Text="{x:Bind Kind, Converter={StaticResource ToString}, Mode=OneWay}" />
                             </StackPanel>
@@ -78,7 +78,7 @@
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Consolas" FontSize="11" TextWrapping="NoWrap"
-                                       Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}" />
+                                       Text="{Binding FormattedTime}" />
                             <TextBlock FontFamily="Consolas" FontSize="11" TextWrapping="NoWrap" Margin="8,0,0,0"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}">
                                 <Run Text="{Binding Level}" /><Run Text=" " /><Run Text="{Binding Source}" /><Run Text=" — " /><Run Text="{Binding Message}" />

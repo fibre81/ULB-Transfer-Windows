@@ -16,7 +16,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <CheckBox IsChecked="{x:Bind IsIncluded, Mode=TwoWay}" VerticalAlignment="Center" />
                         <TextBlock Text="{x:Bind KindText}" Width="130" VerticalAlignment="Center" />
-                        <TextBlock Text="{x:Bind RelativePath}" Width="280" TextTruncation="CharacterEllipsis" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Bind RelativePath}" Width="280" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <TextBlock Text="{x:Bind SizeText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                 </DataTemplate>

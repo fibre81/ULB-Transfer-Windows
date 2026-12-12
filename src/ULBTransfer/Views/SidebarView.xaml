@@ -6,7 +6,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="8" Spacing="6">
 
-            <TextBlock x:Name="HdrConnections" Style="{ThemeResourceSubtitleTextBlockStyle}" />
+            <TextBlock x:Name="HdrConnections" Style="{ThemeResource SubtitleTextBlockStyle}" />
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <Button x:Name="BtnConnect" Click="OnConnectClick" />
                 <Button x:Name="BtnImportFz" Click="OnImportFzClick" />
@@ -17,7 +17,7 @@
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:ConnectionProfile">
                         <StackPanel Spacing="0">
-                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTruncation="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        Text="{x:Bind Host}" />
                         </StackPanel>
@@ -30,7 +30,7 @@
                       DoubleTapped="OnSshDoubleTapped" SelectionMode="Single" MaxHeight="120">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:ConnectionProfile">
-                        <TextBlock Text="{x:Bind Name}" TextTruncation="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
@@ -45,10 +45,10 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE8B7;" FontSize="13" />
                             <StackPanel>
-                                <TextBlock Text="{x:Bind Name}" TextTruncation="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{x:Bind Path}" FontSize="10"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextTruncation="CharacterEllipsis" />
+                                           TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </StackPanel>
                     </DataTemplate>
@@ -80,7 +80,7 @@
                     <DataTemplate x:DataType="models:LocalFavorite">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE88E;" FontSize="13" />
-                            <TextBlock Text="{x:Bind Name}" TextTruncation="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DataTemplate>
                 </ListView.ItemTemplate>

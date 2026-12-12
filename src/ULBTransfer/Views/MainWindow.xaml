@@ -99,13 +99,13 @@
                 <MenuFlyoutItem x:Name="MiToggleQueue" Command="{x:Bind VM.ToggleTransferQueueCommand}" />
                 <MenuFlyoutItem x:Name="MiViewList" Click="OnViewModeClick" Tag="list" />
                 <MenuFlyoutItem x:Name="MiViewGrid" Click="OnViewModeClick" Tag="grid" />
-                <MenuFlyoutItem x:Name="MiToggleHidden" Click="OnToggleHiddenClick" IsCheckable="True" />
-                <MenuFlyoutItem x:Name="MiSyncBrowsing" Click="OnSyncBrowsingClick" IsCheckable="True" />
+                <ToggleMenuFlyoutItem x:Name="MiToggleHidden" Click="OnToggleHiddenClick" />
+                <ToggleMenuFlyoutItem x:Name="MiSyncBrowsing" Click="OnSyncBrowsingClick" />
             </MenuBarItem>
             <MenuBarItem x:Name="MenuHelp">
                 <MenuFlyoutItem x:Name="MiPreferences" Command="{x:Bind VM.OpenPreferencesSheetCommand}">
                     <MenuFlyoutItem.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="OemComma" Modifiers="Control" />
+                        <KeyboardAccelerator Key="Comma" Modifiers="Control" />
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem x:Name="MiAbout" Click="OnAboutClick" />
@@ -164,22 +164,21 @@
                 <ColumnDefinition x:Name="ColPreview" Width="Auto" />
             </Grid.ColumnDefinitions>
             <views:SidebarView x:Name="Sidebar" Grid.Column="0" />
-            <GridSplitter x:Name="SplitterSidebar" Grid.Column="1" Width="4" ResizeBehavior="PreviousAndNext"
-                          Visibility="{x:Bind VM.ShowSidebar, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+            <Border Grid.Column="1" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    Visibility="{x:Bind VM.ShowSidebar, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
             <views:FilePaneView x:Name="LeftPaneView" Grid.Column="2" />
-            <GridSplitter x:Name="SplitterPanes" Grid.Column="3" Width="4" ResizeBehavior="PreviousAndNext"
-                          Visibility="{x:Bind VM.DualPaneMode, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+            <Border Grid.Column="3" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    Visibility="{x:Bind VM.DualPaneMode, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
             <views:FilePaneView x:Name="RightPaneView" Grid.Column="4"
                                 Visibility="{x:Bind VM.DualPaneMode, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
-            <GridSplitter x:Name="SplitterPreview" Grid.Column="5" Width="4" ResizeBehavior="PreviousAndNext"
-                          Visibility="{x:Bind VM.ShowPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+            <Border Grid.Column="5" Width="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    Visibility="{x:Bind VM.ShowPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
             <views:PreviewPaneView x:Name="PreviewPane" Grid.Column="6"
                                    Visibility="{x:Bind VM.ShowPreview, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
         </Grid>
 
-        <GridSplitter x:Name="SplitterQueue" Grid.Row="3" Height="4" HorizontalAlignment="Stretch"
-                      ResizeBehavior="PreviousAndNext" ResizeDirection="Auto"
-                      Visibility="{x:Bind VM.ShowTransferQueue, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+        <Border Grid.Row="3" Height="4" Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Visibility="{x:Bind VM.ShowTransferQueue, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
         <views:TransferQueueView x:Name="QueueView" Grid.Row="4" Height="220"
                                 Visibility="{x:Bind VM.ShowTransferQueue, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
 

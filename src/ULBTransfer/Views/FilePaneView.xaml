@@ -112,7 +112,7 @@
                         <DataTemplate x:DataType="models:FileItem">
                             <StackPanel Width="100" Spacing="2">
                                 <FontIcon Glyph="{x:Bind Converter={StaticResource FileGlyph}, Mode=OneWay}" FontSize="34" />
-                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" TextTruncation="CharacterEllipsis"
+                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                            HorizontalAlignment="Center" FontSize="11" />
                             </StackPanel>
                         </DataTemplate>

@@ -15,7 +15,7 @@
                 <DataTemplate x:DataType="vm:ArchiveEntryRow">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <FontIcon Glyph="{x:Bind IsDirectory, Converter={StaticResource FolderGlyph}, Mode=OneWay}" FontSize="13" />
-                        <TextBlock Text="{x:Bind Name}" Width="320" TextTruncation="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Name}" Width="320" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </DataTemplate>
             </ListView.ItemTemplate>

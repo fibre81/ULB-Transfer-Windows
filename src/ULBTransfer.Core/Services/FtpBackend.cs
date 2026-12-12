@@ -97,9 +97,10 @@ public sealed class FtpBackend : IFileBackend
 
         if (prefs.BandwidthLimitKBps > 0)
         {
-            // FluentFTP 49 : limites exprimées en Ko/s (uint) sur FtpConfig, 0 = illimité.
-            client.Config.DownloadRateLimit = (uint)prefs.BandwidthLimitKBps;
-            client.Config.UploadRateLimit = (uint)prefs.BandwidthLimitKBps;
+            // FluentFTP 49 : limites en octets/s (uint) sur FtpConfig, 0 = illimité.
+            var bytesPerSec = (uint)(prefs.BandwidthLimitKBps * 1024L);
+            client.Config.DownloadRateLimit = bytesPerSec;
+            client.Config.UploadRateLimit = bytesPerSec;
         }
 
         try

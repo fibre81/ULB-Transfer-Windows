@@ -77,7 +77,7 @@ public partial class PaneTabViewModel : ObservableObject
         var comparison = SortField switch
         {
             FileSortField.Size => a.Size.CompareTo(b.Size),
-            FileSortField.ModificationDate => a.ModificationDate.CompareTo(b.ModificationDate),
+            FileSortField.ModificationDate => Nullable.Compare(a.ModificationDate, b.ModificationDate),
             FileSortField.Extension => string.Compare(a.FileExtension ?? "", b.FileExtension ?? "", StringComparison.OrdinalIgnoreCase),
             _ => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase),
         };
